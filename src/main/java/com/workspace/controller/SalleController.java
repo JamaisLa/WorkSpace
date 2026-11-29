@@ -1,6 +1,7 @@
 package com.workspace.controller;
 
 import com.workspace.dto.SalleForm;
+import com.workspace.service.ReservationService;
 import com.workspace.service.SalleService;
 import jakarta.validation.Valid;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -17,9 +18,11 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 public class SalleController {
 
     private final SalleService salleService;
+    private final ReservationService reservationService;
 
-    public SalleController(SalleService salleService) {
+    public SalleController(SalleService salleService, ReservationService reservationService) {
         this.salleService = salleService;
+        this.reservationService = reservationService;
     }
 
     @InitBinder("salleForm")
@@ -31,6 +34,7 @@ public class SalleController {
     public String lister(@RequestParam(defaultValue = "") String q,
                          @RequestParam(defaultValue = "0") int capaciteMin, Model model) {
         model.addAttribute("salles", salleService.rechercher(q, capaciteMin));
+        model.addAttribute("statistiques", salleService.statistiques(reservationService.maintenant()));
         model.addAttribute("q", q.strip());
         model.addAttribute("capaciteMin", Math.max(0, capaciteMin));
         return "salles/list";

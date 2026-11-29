@@ -2,19 +2,23 @@ package com.workspace.service;
 
 import com.workspace.dto.SalleForm;
 import com.workspace.dto.SalleResume;
+import com.workspace.dto.SalleStatistiques;
+import com.workspace.model.EtatEquipement;
+import com.workspace.model.Equipement;
 import com.workspace.model.Reservation;
 import com.workspace.model.Salle;
 import com.workspace.repository.EquipementRepository;
 import com.workspace.repository.ReservationRepository;
 import com.workspace.repository.SalleRepository;
-import org.springframework.stereotype.Service;
 import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
+import java.time.LocalDateTime;
 import java.util.List;
 
 @Service
@@ -40,6 +44,12 @@ public class SalleService {
                 .stream()
                 .map(SalleService::resume)
                 .toList();
+    }
+
+    public SalleStatistiques statistiques(LocalDateTime instant) {
+        long total = salleRepository.count();
+        long occupees = reservationRepository.countSallesOccupees(instant);
+        return new SalleStatistiques(total, occupees, total - occupees);
     }
 
     public SalleResume consulter(Long id) {
@@ -72,10 +82,14 @@ public class SalleService {
     @Transactional
     public long supprimer(Long id) {
         Salle salle = trouver(id);
+        List<Equipement> equipements = equipementRepository.findAllBySalleId(id);
         List<Reservation> reservations = reservationRepository.findAllBySalle_Id(id);
         reservationRepository.deleteAll(reservations);
         reservationRepository.flush();
-        equipementRepository.findAllBySalleId(id).forEach(equipement -> equipement.setSalle(null));
+        equipements.forEach(equipement -> {
+            equipement.setSalle(null);
+            equipement.setEtat(EtatEquipement.DISPONIBLE);
+        });
         equipementRepository.flush();
         salleRepository.delete(salle);
         return reservations.size();

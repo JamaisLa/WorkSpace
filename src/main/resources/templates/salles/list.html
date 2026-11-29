@@ -18,6 +18,20 @@
         </div>
         <a th:if="${admin}" th:href="@{/salles/nouveau}" class="ws-pill ws-pill-primary">Ajouter une salle</a>
     </div>
+    <section th:if="${admin}" class="grid gap-ws-md ws-tablet:grid-cols-3" aria-label="Statistiques des salles">
+        <div class="ws-panel p-ws-lg">
+            <p class="text-ws-small text-ws-muted">Total des salles</p>
+            <p class="mt-2 text-ws-heading font-semibold" th:text="${statistiques.total}"></p>
+        </div>
+        <div class="ws-panel p-ws-lg">
+            <p class="text-ws-small text-ws-muted">Occupées maintenant</p>
+            <p class="mt-2 text-ws-heading font-semibold" th:text="${statistiques.occupees}"></p>
+        </div>
+        <div class="ws-panel p-ws-lg">
+            <p class="text-ws-small text-ws-muted">Libres maintenant</p>
+            <p class="mt-2 text-ws-heading font-semibold" th:text="${statistiques.libres}"></p>
+        </div>
+    </section>
     <section class="ws-panel overflow-clip" aria-label="Recherche et liste des salles">
         <form method="get" th:action="@{/salles}" class="grid gap-4 border-b border-ws-line p-5 ws-tablet:grid-cols-[minmax(0,1fr)_10rem_auto] ws-tablet:items-end sm:p-6">
             <div>
@@ -41,12 +55,12 @@
                     <th scope="col" role="columnheader">Salle</th>
                     <th scope="col" role="columnheader">Localisation</th>
                     <th scope="col" role="columnheader">Capacité</th>
-                    <th th:if="${admin}" scope="col" role="columnheader" class="ws-tablet:text-right">Actions</th>
+                    <th scope="col" role="columnheader">Détails</th>
                 </tr>
                 </thead>
                 <tbody role="rowgroup">
                 <tr role="row" th:each="salle : ${salles}">
-                    <th scope="row" role="rowheader"><a th:href="@{/salles/{id}(id=${salle.id})}" class="ws-link-inline" th:text="${salle.nom}"></a></th>
+                    <th scope="row" role="rowheader"><span th:text="${salle.nom}"></span></th>
                     <td role="cell">
                         <span aria-hidden="true" class="ws-cell-label">Localisation</span>
                         <span th:text="${salle.localisation}"></span>
@@ -55,9 +69,9 @@
                         <span aria-hidden="true" class="ws-cell-label">Capacité</span>
                         <span class="ws-chip" th:text="${salle.capacite} + ' pers.'"></span>
                     </td>
-                    <td role="cell" th:if="${admin}" class="ws-tablet:text-right">
-                        <span aria-hidden="true" class="ws-cell-label">Actions</span>
-                        <a th:if="${admin}" th:href="@{/salles/{id}/modifier(id=${salle.id})}" class="ws-link-inline" th:attr="aria-label='Modifier ' + ${salle.nom}">Modifier</a>
+                    <td role="cell">
+                        <span aria-hidden="true" class="ws-cell-label">Détails</span>
+                        <a th:href="@{/salles/{id}(id=${salle.id})}" class="ws-link-inline">Consulter</a>
                     </td>
                 </tr>
                 </tbody>

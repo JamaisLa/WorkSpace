@@ -23,7 +23,7 @@
         <p th:if="${nombreEquipements > 0}" class="ws-alert">
             <strong th:text="${nombreEquipements}"></strong>
             <span th:text="${nombreEquipements == 1 ? 'équipement est associé à cette salle.' : 'équipements sont associés à cette salle.'}"></span>
-            Ils seront conservés dans l’inventaire, mais détachés de cette salle.
+            Ils seront conservés dans l’inventaire, détachés de cette salle et marqués comme disponibles.
         </p>
         <p th:if="${nombreReservations + nombreEquipements > 0}" class="leading-7 text-ws-muted">
             Voulez-vous vraiment supprimer <strong class="break-words text-ws-ink" th:text="${salle.nom}"></strong> ? Cette action est définitive.

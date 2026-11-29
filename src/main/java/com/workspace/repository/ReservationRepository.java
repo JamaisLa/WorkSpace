@@ -2,6 +2,8 @@ package com.workspace.repository;
 
 import com.workspace.model.Reservation;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -14,6 +16,10 @@ public interface ReservationRepository extends JpaRepository<Reservation, Long> 
 
     long countBySalle_Id(Long salleId);
 
+    @Query("select count(distinct reservation.salle.id) from Reservation reservation "
+            + "where reservation.dateDebut <= :instant and reservation.dateFin > :instant")
+    long countSallesOccupees(@Param("instant") LocalDateTime instant);
+
     Optional<Reservation> findByIdAndEmploye_IdentifiantConnexionIgnoreCase(Long id, String identifiantConnexion);
 
     List<Reservation> findAllByOrderByDateDebutAsc();
@@ -23,8 +29,6 @@ public interface ReservationRepository extends JpaRepository<Reservation, Long> 
 
     boolean existsBySalle_IdAndDateDebutLessThanAndDateFinGreaterThan(
             Long salleId, LocalDateTime dateFin, LocalDateTime dateDebut);
-
-    boolean existsBySalle_Id(Long salleId);
 
     boolean existsBySalle_IdAndDateDebutLessThanAndDateFinGreaterThanAndIdNot(
             Long salleId, LocalDateTime dateFin, LocalDateTime dateDebut, Long reservationId);

@@ -31,9 +31,7 @@ public interface EquipementRepository extends JpaRepository<Equipement, Long> {
 
     boolean existsByReferenceIgnoreCaseAndIdNot(String reference, Long id);
 
-    boolean existsByTypeEquipementId(Long typeEquipementId);
-
-    boolean existsBySalleId(Long salleId);
+    List<Equipement> findAllByTypeEquipementId(Long typeEquipementId);
 
     List<Equipement> findAllBySalleId(Long salleId);
 
