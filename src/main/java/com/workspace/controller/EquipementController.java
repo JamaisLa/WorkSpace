@@ -10,7 +10,6 @@ import com.workspace.service.SalleService;
 import com.workspace.service.TypeEquipementService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
-import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
@@ -48,12 +47,6 @@ public class EquipementController {
     @InitBinder("affectationForm")
     void configurerAffectation(WebDataBinder binder) {
         binder.setAllowedFields("salleId");
-    }
-
-    @ModelAttribute("admin")
-    public boolean estAdministrateur(Authentication authentication) {
-        return authentication.getAuthorities().stream()
-                .anyMatch(authorite -> authorite.getAuthority().equals("ROLE_ADMIN"));
     }
 
     @GetMapping

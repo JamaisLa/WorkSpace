@@ -15,6 +15,7 @@ public class SecurityConfig {
         return http
                 .authorizeHttpRequests(authorize -> authorize
                         .requestMatchers("/", "/inscription", "/connexion", "/css/**").permitAll()
+                        .requestMatchers("/reservations", "/reservations/**").hasRole("EMPLOYE")
                         .requestMatchers(HttpMethod.GET, "/salles/nouveau", "/salles/*/modifier",
                                 "/salles/*/supprimer").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.GET, "/salles", "/salles/{id:[0-9]+}").authenticated()

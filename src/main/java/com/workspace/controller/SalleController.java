@@ -5,7 +5,6 @@ import com.workspace.service.SalleService;
 import jakarta.validation.Valid;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Controller;
-import org.springframework.security.core.Authentication;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.WebDataBinder;
@@ -26,12 +25,6 @@ public class SalleController {
     @InitBinder("salleForm")
     void configurerFormulaire(WebDataBinder binder) {
         binder.setAllowedFields("nom", "capacite", "localisation");
-    }
-
-    @ModelAttribute("admin")
-    public boolean estAdministrateur(Authentication authentication) {
-        return authentication.getAuthorities().stream()
-                .anyMatch(autorite -> autorite.getAuthority().equals("ROLE_ADMIN"));
     }
 
     @GetMapping
