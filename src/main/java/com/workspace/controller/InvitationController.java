@@ -1,7 +1,7 @@
 package com.workspace.controller;
 
 import com.workspace.service.InvitationService;
-import com.workspace.service.NotificationAnnulationService;
+import com.workspace.service.NotificationReservationService;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -13,18 +13,24 @@ import org.springframework.web.bind.annotation.PostMapping;
 public class InvitationController {
     private final InvitationService invitations;
 
-    private final NotificationAnnulationService annulations;
+    private final NotificationReservationService suiviReservations;
 
-    public InvitationController(InvitationService invitations, NotificationAnnulationService annulations) {
+    public InvitationController(InvitationService invitations, NotificationReservationService suiviReservations) {
         this.invitations = invitations;
-        this.annulations = annulations;
+        this.suiviReservations = suiviReservations;
     }
 
     @GetMapping("/notifications")
     public String notifications(Authentication authentication, Model model) {
         model.addAttribute("notifications", invitations.notifications(authentication.getName()));
-        model.addAttribute("annulations", annulations.lister(authentication.getName()));
+        model.addAttribute("suiviReservations", suiviReservations.lister(authentication.getName()));
         return "notifications";
+    }
+
+    @PostMapping("/notifications/tout-lire")
+    public String marquerToutesLues(Authentication authentication) {
+        invitations.marquerToutesLues(authentication.getName());
+        return "redirect:/notifications";
     }
 
     @PostMapping("/notifications/{id:[0-9]+}/lire")
@@ -34,8 +40,8 @@ public class InvitationController {
     }
 
     @PostMapping("/notifications/annulations/{id:[0-9]+}/lire")
-    public String marquerAnnulationLue(@PathVariable Long id, Authentication authentication) {
-        annulations.marquerLue(id, authentication.getName());
+    public String marquerSuiviLu(@PathVariable Long id, Authentication authentication) {
+        suiviReservations.marquerLue(id, authentication.getName());
         return "redirect:/notifications";
     }
 

@@ -19,9 +19,13 @@ public class InvitationService {
 
     private final ReservationService reservationService;
 
-    public InvitationService(ReservationRepository reservations, ReservationService reservationService) {
+    private final NotificationReservationService suiviReservations;
+
+    public InvitationService(ReservationRepository reservations, ReservationService reservationService,
+                             NotificationReservationService suiviReservations) {
         this.reservations = reservations;
         this.reservationService = reservationService;
+        this.suiviReservations = suiviReservations;
     }
 
     public boolean existeNonLue(String destinataire) {
@@ -49,6 +53,17 @@ public class InvitationService {
     public void marquerLue(Long id, String destinataire) {
         Reservation reservation = reservations.findForUpdateByIdAndInvites_IdentifiantConnexionIgnoreCase(id, destinataire)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        marquerInvitationLue(reservation, destinataire);
+    }
+
+    @Transactional
+    public void marquerToutesLues(String destinataire) {
+        reservations.findInvitationsNonLuesForUpdate(destinataire)
+                .forEach(reservation -> marquerInvitationLue(reservation, destinataire));
+        suiviReservations.marquerToutesLues(destinataire);
+    }
+
+    private void marquerInvitationLue(Reservation reservation, String destinataire) {
         Employe invite = reservation.getInvites().stream()
                 .filter(employe -> employe.getIdentifiantConnexion().equalsIgnoreCase(destinataire))
                 .findFirst().orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));

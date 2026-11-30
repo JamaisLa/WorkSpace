@@ -29,14 +29,14 @@ public class SalleService {
     private final SalleRepository salleRepository;
     private final ReservationRepository reservationRepository;
     private final EquipementRepository equipementRepository;
-    private final NotificationAnnulationService notificationsAnnulation;
+    private final NotificationReservationService notificationsReservation;
 
     public SalleService(SalleRepository salleRepository, ReservationRepository reservationRepository,
-                        EquipementRepository equipementRepository, NotificationAnnulationService notificationsAnnulation) {
+                        EquipementRepository equipementRepository, NotificationReservationService notificationsReservation) {
         this.salleRepository = salleRepository;
         this.reservationRepository = reservationRepository;
         this.equipementRepository = equipementRepository;
-        this.notificationsAnnulation = notificationsAnnulation;
+        this.notificationsReservation = notificationsReservation;
     }
 
     public List<SalleResume> rechercher(String recherche, int capaciteMin) {
@@ -89,7 +89,7 @@ public class SalleService {
         List<Reservation> reservations = reservationRepository.findAllBySalle_IdOrderById(id);
         String message = "Un administrateur a supprimé la salle « " + salle.getNom()
                 + " ». La réservation a été annulée.";
-        reservations.forEach(reservation -> notificationsAnnulation.notifierSuppressionRessource(reservation, message));
+        reservations.forEach(reservation -> notificationsReservation.notifierSuppressionRessource(reservation, message));
         reservationRepository.deleteAll(reservations);
         reservationRepository.flush();
         equipements.forEach(equipement -> {

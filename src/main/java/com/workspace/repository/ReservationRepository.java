@@ -25,6 +25,15 @@ public interface ReservationRepository extends JpaRepository<Reservation, Long> 
             """)
     boolean existeInvitationNonLue(@Param("identifiant") String identifiant);
 
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("""
+            select reservation from Reservation reservation join reservation.invites invite
+            where lower(invite.identifiantConnexion) = lower(:identifiant)
+              and invite not member of reservation.invitationsLues
+            order by reservation.id
+            """)
+    List<Reservation> findInvitationsNonLuesForUpdate(@Param("identifiant") String identifiant);
+
     List<Reservation> findAllByInvites_IdentifiantConnexionIgnoreCaseOrderByDateDebutDesc(String identifiantConnexion);
 
     List<Reservation> findAllByEmploye_IdOrderByDateDebutDesc(Long employeId);

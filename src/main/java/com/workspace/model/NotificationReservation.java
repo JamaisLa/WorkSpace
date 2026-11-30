@@ -14,7 +14,7 @@ import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "notification_annulation")
-public class NotificationAnnulation {
+public class NotificationReservation {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -35,14 +35,19 @@ public class NotificationAnnulation {
     @Column(nullable = false)
     private boolean lue;
 
-    protected NotificationAnnulation() {
+    // Null represents cancellations stored before modification notifications were added.
+    private Boolean modification;
+
+    protected NotificationReservation() {
     }
 
-    public NotificationAnnulation(Employe destinataire, String objet, String message, LocalDateTime debut) {
+    public NotificationReservation(Employe destinataire, String objet, String message, LocalDateTime debut,
+                                   boolean modification) {
         this.destinataire = destinataire;
         this.objet = objet;
         this.message = message;
         this.debut = debut;
+        this.modification = modification;
     }
 
     public Long getId() {
@@ -59,6 +64,10 @@ public class NotificationAnnulation {
 
     public LocalDateTime getDebut() {
         return debut;
+    }
+
+    public boolean isModification() {
+        return Boolean.TRUE.equals(modification);
     }
 
     public boolean isLue() {

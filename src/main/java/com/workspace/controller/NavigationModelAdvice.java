@@ -1,7 +1,7 @@
 package com.workspace.controller;
 
 import com.workspace.service.InvitationService;
-import com.workspace.service.NotificationAnnulationService;
+import com.workspace.service.NotificationReservationService;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.ControllerAdvice;
@@ -11,17 +11,17 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 public class NavigationModelAdvice {
     private final InvitationService invitations;
 
-    private final NotificationAnnulationService annulations;
+    private final NotificationReservationService suiviReservations;
 
-    public NavigationModelAdvice(InvitationService invitations, NotificationAnnulationService annulations) {
+    public NavigationModelAdvice(InvitationService invitations, NotificationReservationService suiviReservations) {
         this.invitations = invitations;
-        this.annulations = annulations;
+        this.suiviReservations = suiviReservations;
     }
 
     @ModelAttribute("notificationsNonLues")
     public boolean notificationsNonLues(Authentication authentication) {
         return authentication != null && (invitations.existeNonLue(authentication.getName())
-                || annulations.existeNonLue(authentication.getName()));
+                || suiviReservations.existeNonLue(authentication.getName()));
     }
 
 

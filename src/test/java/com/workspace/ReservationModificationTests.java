@@ -1,6 +1,7 @@
 package com.workspace;
 
 import com.workspace.dto.ReservationForm;
+import com.workspace.dto.ReservationEquipementForm;
 import com.workspace.dto.DisponibiliteHeure;
 import com.workspace.model.Employe;
 import com.workspace.model.Equipement;
@@ -16,7 +17,7 @@ import com.workspace.repository.SalleRepository;
 import com.workspace.repository.TypeEquipementRepository;
 import com.workspace.service.ReservationService;
 import com.workspace.service.EquipementService;
-import com.workspace.service.NotificationAnnulationService;
+import com.workspace.service.NotificationReservationService;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -51,7 +52,7 @@ class ReservationModificationTests {
     @Autowired
     private EntityManager entityManager;
     @Autowired
-    private NotificationAnnulationService notificationsAnnulation;
+    private NotificationReservationService notificationsAnnulation;
 
     @Test
     void supprimerUnEquipementAnnuleToutesSesReservationsEtPrevientLeProprietaire() {
@@ -63,8 +64,13 @@ class ReservationModificationTests {
         LocalDateTime debut = service.maintenant().plusDays(1);
         Long reservationSalle = creerReservation(salle, proprietaire, debut,
                 debut.plusHours(1), 2, Set.of(supprime));
-        Long reservationMateriel = creerReservation(null, proprietaire, debut.plusHours(1),
-                debut.plusHours(2), 1, Set.of(supprime, conserve));
+        employe("lou");
+        ReservationEquipementForm formulaireMateriel = new ReservationEquipementForm();
+        formulaireMateriel.setObjet("Tournage");
+        formulaireMateriel.setDateDebut(debut.plusHours(1));
+        formulaireMateriel.setDateFin(debut.plusHours(2));
+        formulaireMateriel.setEquipementIds(Set.of(supprime.getId(), conserve.getId()));
+        Long reservationMateriel = service.creerReservationEquipements(formulaireMateriel, "lou");
         Long reservationVide = creerReservation(null, proprietaire, debut.minusDays(3),
                 debut.minusDays(2), 1, Set.of(supprime));
 
@@ -77,8 +83,13 @@ class ReservationModificationTests {
         assertThat(reservations.findById(reservationSalle)).isEmpty();
         assertThat(reservations.findById(reservationMateriel)).isEmpty();
         assertThat(reservations.findById(reservationVide)).isEmpty();
-        assertThat(notificationsAnnulation.lister("camille")).hasSize(3)
+        assertThat(notificationsAnnulation.lister("camille")).hasSize(2)
                 .allSatisfy(notification -> assertThat(notification.getMessage()).contains("CAM-01"));
+        assertThat(notificationsAnnulation.lister("lou")).singleElement().satisfies(notification -> {
+            assertThat(notification.getObjet()).isEqualTo("Tournage");
+            assertThat(notification.getMessage()).contains("Caméra mobile", "CAM-01", "annulée");
+            assertThat(notification.isLue()).isFalse();
+        });
     }
 
     @Test
@@ -96,7 +107,9 @@ class ReservationModificationTests {
         assertThat(initial.getObjet()).isEqualTo("Réunion initiale");
         assertThat(initial.getEquipementIds()).containsExactly(equipement.getId());
 
-        ReservationForm changements = formulaire(salle, debut, debut.plusHours(2), 4, Set.of(equipement.getId()));
+        Salle nouvelleSalle = salles.save(new Salle("Salle B", 8, "Étage 2"));
+        ReservationForm changements = formulaire(nouvelleSalle, debut, debut.plusHours(2), 4,
+                Set.of(equipement.getId()));
         changements.setObjet("Réunion modifiée");
         changements.setParticipantIds(initial.getParticipantIds());
         service.modifier(id, changements, "camille");
@@ -108,6 +121,18 @@ class ReservationModificationTests {
         assertThat(miseAJour.getNombreParticipants()).isEqualTo(4);
         assertThat(miseAJour.getInvites()).extracting(Employe::getId).containsExactly(invite.getId());
         assertThat(miseAJour.getEquipements()).extracting(Equipement::getId).containsExactly(equipement.getId());
+
+        assertThat(notificationsAnnulation.lister("camille")).isEmpty();
+        assertThat(notificationsAnnulation.lister("lou")).singleElement().satisfies(notification -> {
+            assertThat(notification.isModification()).isTrue();
+            assertThat(notification.isLue()).isFalse();
+            assertThat(notification.getMessage()).contains("Nouveau créneau", "01/03/2027 12:00",
+                    "Nouvelle salle « Salle B »", "Nouveau motif « Réunion modifiée »");
+        });
+
+        changements.setEquipementIds(Set.of());
+        service.modifier(id, changements, "camille");
+        assertThat(notificationsAnnulation.lister("lou")).hasSize(1);
     }
 
     @Test

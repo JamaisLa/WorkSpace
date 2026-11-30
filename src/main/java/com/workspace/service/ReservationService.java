@@ -25,6 +25,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -49,19 +50,19 @@ public class ReservationService {
     private final EmployeRepository employeRepository;
     private final EquipementRepository equipementRepository;
     private final ZoneId zoneId;
-    private final NotificationAnnulationService notificationsAnnulation;
+    private final NotificationReservationService notificationsReservation;
 
     public ReservationService(ReservationRepository reservationRepository,
                               SalleRepository salleRepository,
                               EmployeRepository employeRepository,
                               EquipementRepository equipementRepository,
-                              NotificationAnnulationService notificationsAnnulation,
+                              NotificationReservationService notificationsReservation,
                               @Value("${workspace.time-zone:Europe/Paris}") String fuseauHoraire) {
         this.reservationRepository = reservationRepository;
         this.salleRepository = salleRepository;
         this.employeRepository = employeRepository;
         this.equipementRepository = equipementRepository;
-        this.notificationsAnnulation = notificationsAnnulation;
+        this.notificationsReservation = notificationsReservation;
         this.zoneId = ZoneId.of(fuseauHoraire);
     }
 
@@ -179,6 +180,10 @@ public class ReservationService {
         Set<Equipement> equipements = verifierEquipements(form, id);
 
         Set<Employe> invites = verifierParticipants(form, reservation.getEmploye());
+        Set<Employe> invitesConserves = new LinkedHashSet<>(reservation.getInvites());
+        invitesConserves.retainAll(invites);
+        List<String> changements = decrireChangements(reservation, salle, form);
+
         reservation.getInvitationsLues().retainAll(invites);
         reservation.getInvites().retainAll(invites);
         reservation.getInvites().addAll(invites);
@@ -188,6 +193,26 @@ public class ReservationService {
         reservation.setObjet(form.getObjet());
         reservation.setNombreParticipants(form.getNombreParticipants());
         reservation.setEquipements(equipements);
+        if (!invitesConserves.isEmpty() && !changements.isEmpty()) {
+            notificationsReservation.notifierModification(reservation, invitesConserves,
+                    "La réunion a été modifiée. " + String.join(" ", changements));
+        }
+    }
+
+    private List<String> decrireChangements(Reservation reservation, Salle salle, ReservationForm form) {
+        List<String> changements = new ArrayList<>();
+        if (!reservation.getDateDebut().equals(form.getDateDebut())
+                || !reservation.getDateFin().equals(form.getDateFin())) {
+            changements.add("Nouveau créneau du " + DATE_AFFICHAGE.format(form.getDateDebut())
+                    + " au " + DATE_AFFICHAGE.format(form.getDateFin()) + ".");
+        }
+        if (!reservation.getSalle().getId().equals(salle.getId())) {
+            changements.add("Nouvelle salle « " + salle.getNom() + " ».");
+        }
+        if (!reservation.getObjet().equals(form.getObjet())) {
+            changements.add("Nouveau motif « " + form.getObjet() + " ».");
+        }
+        return changements;
     }
 
     @Transactional
@@ -199,7 +224,7 @@ public class ReservationService {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
                     "Une réservation terminée doit être supprimée depuis l’historique.");
         }
-        notificationsAnnulation.notifierInvites(reservation);
+        notificationsReservation.notifierInvites(reservation);
         reservationRepository.delete(reservation);
     }
 

@@ -33,17 +33,17 @@ public class EquipementService {
     private final TypeEquipementRepository typeEquipementRepository;
     private final SalleRepository salleRepository;
     private final ReservationRepository reservationRepository;
-    private final NotificationAnnulationService notificationsAnnulation;
+    private final NotificationReservationService notificationsReservation;
 
     public EquipementService(EquipementRepository equipementRepository,
                              TypeEquipementRepository typeEquipementRepository,
                              SalleRepository salleRepository, ReservationRepository reservationRepository,
-                             NotificationAnnulationService notificationsAnnulation) {
+                             NotificationReservationService notificationsReservation) {
         this.equipementRepository = equipementRepository;
         this.typeEquipementRepository = typeEquipementRepository;
         this.salleRepository = salleRepository;
         this.reservationRepository = reservationRepository;
-        this.notificationsAnnulation = notificationsAnnulation;
+        this.notificationsReservation = notificationsReservation;
     }
 
     public List<EquipementResume> rechercher(String recherche, EtatEquipement etat) {
@@ -148,7 +148,7 @@ public class EquipementService {
         List<Reservation> reservations = reservationRepository.findForUpdateByEquipement(equipement);
         String message = "Un administrateur a supprimé l’équipement « " + equipement.getNom()
                 + " » (" + equipement.getReference() + "). La réservation a été annulée.";
-        reservations.forEach(reservation -> notificationsAnnulation.notifierSuppressionRessource(reservation, message));
+        reservations.forEach(reservation -> notificationsReservation.notifierSuppressionRessource(reservation, message));
         reservationRepository.deleteAll(reservations);
         reservationRepository.flush();
         equipementRepository.delete(equipement);

@@ -14,9 +14,10 @@ import com.workspace.repository.ReservationRepository;
 import com.workspace.repository.SalleRepository;
 import com.workspace.service.InvitationService;
 import com.workspace.service.EquipementService;
-import com.workspace.service.NotificationAnnulationService;
+import com.workspace.service.NotificationReservationService;
 import com.workspace.service.SalleService;
 import com.workspace.service.ReservationService;
+import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -49,7 +50,7 @@ class InvitationTests {
     private EmployeRepository employes;
 
     @Autowired
-    private NotificationAnnulationService annulations;
+    private NotificationReservationService annulations;
     @Autowired
     private EquipementRepository equipements;
     @Autowired
@@ -61,6 +62,49 @@ class InvitationTests {
 
     @Autowired
     private WebApplicationContext contexteWeb;
+
+    @Autowired
+    private EntityManager entityManager;
+
+    @Test
+    void toutMarquerCommeLuesNeConcerneQueLeCompteConnecte() throws Exception {
+        creerEmploye("camille", RoleEmploye.EMPLOYE);
+        Employe lou = creerEmploye("lou", RoleEmploye.EMPLOYE);
+        Employe alex = creerEmploye("alex", RoleEmploye.EMPLOYE);
+
+        ReservationForm form = formulaire();
+        form.setParticipantIds(Set.of(lou.getId(), alex.getId()));
+        Long id = reservationService.creer(form, "camille");
+        form.setObjet("Réunion modifiée");
+        reservationService.modifier(id, form, "camille");
+        form.setDateDebut(form.getDateFin());
+        form.setDateFin(form.getDateDebut().plusHours(1));
+        Long idAnnulee = reservationService.creer(form, "camille");
+        reservationService.annuler(idAnnulee, "camille");
+
+        var mvc = MockMvcBuilders.webAppContextSetup(contexteWeb).build();
+        var principal = UsernamePasswordAuthenticationToken.authenticated("lou", null, Set.of());
+        String avant = mvc.perform(get("/notifications").principal(principal))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        assertThat(avant).contains("Tout marquer comme lues", "· Modification", "· Annulation");
+        assertThat(invitations.existeNonLue("lou")).isTrue();
+        assertThat(annulations.existeNonLue("lou")).isTrue();
+
+        mvc.perform(post("/notifications/tout-lire").principal(principal))
+                .andExpect(status().is3xxRedirection());
+        mvc.perform(post("/notifications/tout-lire").principal(principal))
+                .andExpect(status().is3xxRedirection());
+        entityManager.clear();
+
+        String apres = mvc.perform(get("/notifications").principal(principal))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        assertThat(apres).contains("· Modification", "· Annulation", "vous a ajouté à cette réunion")
+                .doesNotContain("Tout marquer comme lues", "Notification non lue", "Marquer comme lue");
+        assertThat(invitations.existeNonLue("lou")).isFalse();
+        assertThat(annulations.existeNonLue("lou")).isFalse();
+        assertThat(invitations.existeNonLue("alex")).isTrue();
+        assertThat(annulations.existeNonLue("alex")).isTrue();
+    }
 
     @Test
     void leFormulaireAfficheLesComptesInvitables() throws Exception {
