@@ -92,7 +92,7 @@ public class ReservationService {
         Employe employe = employeRepository.findByIdentifiantConnexionIgnoreCase(identifiantEmploye)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Employé introuvable."));
         return reservationRepository.findAllByEmploye_IdOrderByDateDebutDesc(employe.getId()).stream()
-                .map(ReservationService::resume)
+                .map(this::resume)
                 .toList();
     }
 
@@ -100,9 +100,57 @@ public class ReservationService {
         return resume(trouverReservation(id, identifiantEmploye));
     }
 
+    public ReservationForm preparerModification(Long id, String identifiantEmploye) {
+        Reservation reservation = trouverReservation(id, identifiantEmploye);
+        verifierModificationPossible(reservation);
+        ReservationForm form = new ReservationForm();
+        form.setSalleId(reservation.getSalle().getId());
+        form.setObjet(reservation.getObjet());
+        form.setDateDebut(reservation.getDateDebut());
+        form.setDateFin(reservation.getDateFin());
+        form.setNombreParticipants(reservation.getNombreParticipants());
+        form.setEquipementIds(reservation.getEquipements().stream()
+                .map(Equipement::getId)
+                .collect(Collectors.toSet()));
+        return form;
+    }
+
+    @Transactional
+    public void modifier(Long id, @NotNull @Valid ReservationForm form, @NotNull String identifiantEmploye) {
+        Reservation reservation = trouverReservation(id, identifiantEmploye);
+        verifierModificationPossible(reservation);
+        Salle salle = salleRepository.findForReservationById(form.getSalleId())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Salle introuvable."));
+
+        verifierCreneau(salle, form, id);
+        Set<Equipement> equipements = verifierEquipements(form, id);
+
+        reservation.setSalle(salle);
+        reservation.setDateDebut(form.getDateDebut());
+        reservation.setDateFin(form.getDateFin());
+        reservation.setObjet(form.getObjet());
+        reservation.setNombreParticipants(form.getNombreParticipants());
+        reservation.setEquipements(equipements);
+    }
+
     @Transactional
     public void annuler(Long id, String identifiantEmploye) {
-        reservationRepository.delete(trouverReservation(id, identifiantEmploye));
+        Reservation reservation = trouverReservation(id, identifiantEmploye);
+        if (!reservation.getDateFin().isAfter(maintenant())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Une réservation terminée doit être supprimée depuis l’historique.");
+        }
+        reservationRepository.delete(reservation);
+    }
+
+    @Transactional
+    public void supprimerHistorique(Long id, String identifiantEmploye) {
+        Reservation reservation = trouverReservation(id, identifiantEmploye);
+        if (reservation.getDateFin().isAfter(maintenant())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Seules les réservations terminées peuvent être supprimées de l’historique.");
+        }
+        reservationRepository.delete(reservation);
     }
 
     private Reservation trouverReservation(Long id, String identifiantEmploye) {
@@ -117,15 +165,22 @@ public class ReservationService {
         Employe employe = employeRepository.findByIdentifiantConnexionIgnoreCase(identifiantEmploye)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Employé introuvable."));
 
-        verifierCreneau(salle, form);
-        Set<Equipement> equipements = verifierEquipements(form);
+        verifierCreneau(salle, form, null);
+        Set<Equipement> equipements = verifierEquipements(form, null);
 
         Reservation reservation = new Reservation(salle, employe, form.getDateDebut(), form.getDateFin(),
                 form.getObjet(), form.getNombreParticipants(), equipements);
         return reservationRepository.save(reservation).getId();
     }
 
-    private void verifierCreneau(Salle salle, ReservationForm form) {
+    private void verifierModificationPossible(Reservation reservation) {
+        if (!reservation.getDateDebut().isAfter(maintenant())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Une réservation commencée ou passée ne peut plus être modifiée.");
+        }
+    }
+
+    private void verifierCreneau(Salle salle, ReservationForm form, Long reservationId) {
         if (form.getDateDebut().isBefore(maintenant())) {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
                     "La date et l’heure de début doivent être dans le futur.");
@@ -138,14 +193,18 @@ public class ReservationService {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
                     "Le nombre de participants dépasse la capacité de la salle.");
         }
-        if (reservationRepository.existsBySalle_IdAndDateDebutLessThanAndDateFinGreaterThan(
-                salle.getId(), form.getDateFin(), form.getDateDebut())) {
+        boolean salleOccupee = reservationId == null
+                ? reservationRepository.existsBySalle_IdAndDateDebutLessThanAndDateFinGreaterThan(
+                        salle.getId(), form.getDateFin(), form.getDateDebut())
+                : reservationRepository.existsBySalle_IdAndDateDebutLessThanAndDateFinGreaterThanAndIdNot(
+                        salle.getId(), form.getDateFin(), form.getDateDebut(), reservationId);
+        if (salleOccupee) {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
                     "La salle est déjà réservée sur ce créneau.");
         }
     }
 
-    private Set<Equipement> verifierEquipements(ReservationForm form) {
+    private Set<Equipement> verifierEquipements(ReservationForm form, Long reservationId) {
         Set<Long> ids = form.getEquipementIds();
         if (ids == null || ids.isEmpty()) {
             return Set.of();
@@ -166,8 +225,12 @@ public class ReservationService {
                 throw new ResponseStatusException(HttpStatus.CONFLICT,
                         "Un équipement en maintenance ne peut pas être réservé.");
             }
-            if (reservationRepository.existsByEquipements_IdAndDateDebutLessThanAndDateFinGreaterThan(
-                    equipement.getId(), form.getDateFin(), form.getDateDebut())) {
+            boolean equipementOccupe = reservationId == null
+                    ? reservationRepository.existsByEquipements_IdAndDateDebutLessThanAndDateFinGreaterThan(
+                            equipement.getId(), form.getDateFin(), form.getDateDebut())
+                    : reservationRepository.existsByEquipements_IdAndDateDebutLessThanAndDateFinGreaterThanAndIdNot(
+                            equipement.getId(), form.getDateFin(), form.getDateDebut(), reservationId);
+            if (equipementOccupe) {
                 throw new ResponseStatusException(HttpStatus.CONFLICT,
                         "Un équipement sélectionné est déjà réservé sur ce créneau.");
             }
@@ -176,14 +239,16 @@ public class ReservationService {
         return equipements;
     }
 
-    private static ReservationResume resume(Reservation reservation) {
+    private ReservationResume resume(Reservation reservation) {
         List<String> nomsEquipements = reservation.getEquipements().stream()
                 .map(Equipement::getNom)
                 .sorted()
                 .toList();
         return new ReservationResume(reservation.getId(), reservation.getObjet(),
                 DATE_AFFICHAGE.format(reservation.getDateDebut()), DATE_AFFICHAGE.format(reservation.getDateFin()),
-                reservation.getSalle().getNom(), reservation.getNombreParticipants(), nomsEquipements);
+                reservation.getSalle().getNom(), reservation.getNombreParticipants(), nomsEquipements,
+                reservation.getDateDebut().isAfter(maintenant()),
+                !reservation.getDateFin().isAfter(maintenant()));
     }
 
     private List<DisponibiliteHeure> construireHeures(LocalDate date, List<Reservation> reservations) {

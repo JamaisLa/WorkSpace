@@ -54,9 +54,24 @@ public class ReservationController {
         return "reservations/detail";
     }
 
+    @GetMapping("/{id:[0-9]+}/modifier")
+    public String modifier(@PathVariable Long id, Authentication authentication, Model model) {
+        model.addAttribute("reservationForm", reservationService.preparerModification(id, authentication.getName()));
+        model.addAttribute("modification", true);
+        model.addAttribute("reservationId", id);
+        model.addAttribute("creneauChoisi", false);
+        preparerFormulaire(model, reservationService.aujourdHui());
+        return "reservations/form";
+    }
+
     @GetMapping("/{id:[0-9]+}/annuler")
     public String confirmerAnnulation(@PathVariable Long id, Authentication authentication, Model model) {
-        model.addAttribute("reservation", reservationService.consulter(id, authentication.getName()));
+        var reservation = reservationService.consulter(id, authentication.getName());
+        if (reservation.historique()) {
+            return "redirect:/reservations/" + id;
+        }
+        model.addAttribute("reservation", reservation);
+        model.addAttribute("suppressionHistorique", false);
         return "reservations/cancel";
     }
 
@@ -64,6 +79,25 @@ public class ReservationController {
     public String annuler(@PathVariable Long id, Authentication authentication, RedirectAttributes redirect) {
         reservationService.annuler(id, authentication.getName());
         redirect.addFlashAttribute("success", "La réservation a été annulée.");
+        return "redirect:/reservations";
+    }
+
+    @GetMapping("/{id:[0-9]+}/supprimer-historique")
+    public String confirmerSuppressionHistorique(@PathVariable Long id, Authentication authentication, Model model) {
+        var reservation = reservationService.consulter(id, authentication.getName());
+        if (!reservation.historique()) {
+            return "redirect:/reservations/" + id;
+        }
+        model.addAttribute("reservation", reservation);
+        model.addAttribute("suppressionHistorique", true);
+        return "reservations/cancel";
+    }
+
+    @PostMapping("/{id:[0-9]+}/supprimer-historique")
+    public String supprimerHistorique(@PathVariable Long id, Authentication authentication,
+                                      RedirectAttributes redirect) {
+        reservationService.supprimerHistorique(id, authentication.getName());
+        redirect.addFlashAttribute("success", "La réservation a été supprimée de l’historique.");
         return "redirect:/reservations";
     }
 
@@ -104,6 +138,7 @@ public class ReservationController {
         form.setDateDebut(dateDebut);
         form.setDateFin(dateFin == null && dateDebut != null ? dateDebut.plusHours(1) : dateFin);
         model.addAttribute("reservationForm", form);
+        model.addAttribute("modification", false);
         preparerFormulaire(model, dateDebut == null ? reservationService.aujourdHui() : dateDebut.toLocalDate());
         preparerCreneauChoisi(model, salleId, dateDebut, form.getDateFin());
         return "reservations/form";
@@ -125,6 +160,30 @@ public class ReservationController {
                 ? reservationService.aujourdHui() : reservationForm.getDateDebut().toLocalDate();
         preparerFormulaire(model, dateRetour);
         preparerCreneauChoisi(model, reservationForm.getSalleId(), reservationForm.getDateDebut(), reservationForm.getDateFin());
+        model.addAttribute("modification", false);
+        return "reservations/form";
+    }
+
+    @PostMapping("/{id:[0-9]+}/modifier")
+    public String enregistrerModification(@PathVariable Long id,
+                                          @Valid @ModelAttribute ReservationForm reservationForm,
+                                          BindingResult erreurs, Authentication authentication,
+                                          Model model, RedirectAttributes redirect) {
+        if (!erreurs.hasErrors()) {
+            try {
+                reservationService.modifier(id, reservationForm, authentication.getName());
+                redirect.addFlashAttribute("success", "La réservation a été modifiée.");
+                return "redirect:/reservations";
+            } catch (ResponseStatusException exception) {
+                erreurs.reject("reservation.invalid", exception.getReason());
+            }
+        }
+        LocalDate dateRetour = reservationForm.getDateDebut() == null
+                ? reservationService.aujourdHui() : reservationForm.getDateDebut().toLocalDate();
+        preparerFormulaire(model, dateRetour);
+        model.addAttribute("modification", true);
+        model.addAttribute("reservationId", id);
+        model.addAttribute("creneauChoisi", false);
         return "reservations/form";
     }
 

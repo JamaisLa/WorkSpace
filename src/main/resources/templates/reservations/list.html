@@ -33,7 +33,15 @@
                 </tr>
                 </thead>
                 <tbody role="rowgroup">
-                <tr role="row" th:each="reservation : ${reservations}">
+                <th:block th:each="reservation, iterStat : ${reservations}">
+                <tr role="row" th:if="${iterStat.first}">
+                    <th colspan="7" scope="colgroup"
+                        th:text="${reservation.historique ? 'Historique' : 'À venir'}">À venir</th>
+                </tr>
+                <tr role="row" th:if="${reservation.historique and !iterStat.first and !reservations[iterStat.index - 1].historique}">
+                    <th colspan="7" scope="colgroup">Historique</th>
+                </tr>
+                <tr role="row">
                     <th scope="row" role="rowheader">
                         <a class="ws-link-inline" th:href="@{/reservations/{id}(id=${reservation.id})}"
                            th:text="${reservation.objet}"></a>
@@ -67,6 +75,7 @@
                            th:attr="aria-label=${'Détails de la réservation : ' + reservation.objet}">Détails</a>
                     </td>
                 </tr>
+                </th:block>
                 </tbody>
             </table>
         </div>

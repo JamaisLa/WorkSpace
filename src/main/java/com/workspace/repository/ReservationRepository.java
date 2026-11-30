@@ -35,4 +35,7 @@ public interface ReservationRepository extends JpaRepository<Reservation, Long> 
 
     boolean existsByEquipements_IdAndDateDebutLessThanAndDateFinGreaterThan(
             Long equipementId, LocalDateTime dateFin, LocalDateTime dateDebut);
+
+    boolean existsByEquipements_IdAndDateDebutLessThanAndDateFinGreaterThanAndIdNot(
+            Long equipementId, LocalDateTime dateFin, LocalDateTime dateDebut, Long reservationId);
 }
