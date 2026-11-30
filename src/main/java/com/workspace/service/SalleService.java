@@ -29,12 +29,14 @@ public class SalleService {
     private final SalleRepository salleRepository;
     private final ReservationRepository reservationRepository;
     private final EquipementRepository equipementRepository;
+    private final NotificationAnnulationService notificationsAnnulation;
 
     public SalleService(SalleRepository salleRepository, ReservationRepository reservationRepository,
-                        EquipementRepository equipementRepository) {
+                        EquipementRepository equipementRepository, NotificationAnnulationService notificationsAnnulation) {
         this.salleRepository = salleRepository;
         this.reservationRepository = reservationRepository;
         this.equipementRepository = equipementRepository;
+        this.notificationsAnnulation = notificationsAnnulation;
     }
 
     public List<SalleResume> rechercher(String recherche, int capaciteMin) {
@@ -81,9 +83,13 @@ public class SalleService {
 
     @Transactional
     public long supprimer(Long id) {
-        Salle salle = trouver(id);
+        Salle salle = salleRepository.findForReservationById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Salle introuvable"));
         List<Equipement> equipements = equipementRepository.findAllBySalleId(id);
-        List<Reservation> reservations = reservationRepository.findAllBySalle_Id(id);
+        List<Reservation> reservations = reservationRepository.findAllBySalle_IdOrderById(id);
+        String message = "Un administrateur a supprimé la salle « " + salle.getNom()
+                + " ». La réservation a été annulée.";
+        reservations.forEach(reservation -> notificationsAnnulation.notifierSuppressionRessource(reservation, message));
         reservationRepository.deleteAll(reservations);
         reservationRepository.flush();
         equipements.forEach(equipement -> {

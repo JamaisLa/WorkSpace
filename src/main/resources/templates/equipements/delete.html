@@ -15,7 +15,7 @@
     <section class="ws-panel p-6 sm:p-8" aria-label="Confirmation de suppression">
         <p class="leading-7 text-ws-muted">
             Vous allez supprimer <strong class="text-ws-ink" th:text="${equipement.nom}"></strong>.
-            Cette action est définitive.
+            Cette action est définitive. Les réservations qui incluent cet équipement seront annulées et les personnes concernées seront prévenues.
         </p>
         <form method="post" th:action="@{/equipements/{id}/supprimer(id=${equipement.id})}"
               class="mt-7 ws-actions">

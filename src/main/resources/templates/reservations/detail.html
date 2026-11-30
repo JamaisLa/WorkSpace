@@ -12,6 +12,8 @@
 <main id="contenu" tabindex="-1" class="ws-page">
     <a th:href="@{/reservations}" class="ws-link-inline text-sm">Retour à mes réservations</a>
     <h1 class="ws-page-title" th:text="${reservation.objet}"></h1>
+    <p th:if="${organisateurInvitation != null}" class="text-ws-muted"
+       th:text="|Invité par ${organisateurInvitation} · Lecture seule|"></p>
     <dl class="ws-panel grid gap-ws-lg p-ws-lg sm:grid-cols-2 sm:p-ws-xl">
         <div>
             <dt class="text-ws-small text-ws-muted">Salle</dt>
@@ -34,7 +36,7 @@
             <dd class="mt-1 font-medium" th:text="${#lists.isEmpty(reservation.equipements) ? 'Aucun' : #strings.listJoin(reservation.equipements, ', ')}"></dd>
         </div>
     </dl>
-    <a th:href="@{/reservations/{id}/annuler(id=${reservation.id})}" class="ws-pill ws-pill-secondary">Annuler la réservation</a>
+    <a th:if="${organisateurInvitation == null}" th:href="@{/reservations/{id}/annuler(id=${reservation.id})}" class="ws-pill ws-pill-secondary">Annuler la réservation</a>
 </main>
 
 <footer th:replace="~{fragments/footer :: credits}"></footer>

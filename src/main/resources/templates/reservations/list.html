@@ -71,8 +71,20 @@
             </table>
         </div>
     </section>
+    <section th:if="${reservationsInvitees != null and !#lists.isEmpty(reservationsInvitees)}"
+             class="grid gap-ws-sm">
+        <h2 class="ws-section-title">Réservations auxquelles vous êtes invité</h2>
+        <ul class="grid gap-ws-sm">
+            <li th:each="invitation : ${reservationsInvitees}" class="ws-panel grid gap-2 p-ws-lg">
+                <a class="ws-link-inline font-medium" th:href="@{/reservations/invitations/{id}(id=${invitation.id})}"
+                   th:text="${invitation.objet}"></a>
+                <p th:text="|${invitation.salle} · ${#temporals.format(invitation.debut, 'dd/MM/yyyy HH:mm')}|"></p>
+                <p class="text-ws-muted" th:text="|Invité par ${invitation.organisateur}|"></p>
+            </li>
+        </ul>
+    </section>
     <section th:if="${#lists.isEmpty(reservations)}" class="ws-panel grid justify-items-center gap-3 p-8 text-center">
-        <h2 class="ws-section-title text-ws-ink">Aucune réservation pour le moment</h2>
+        <h2 class="ws-section-title text-ws-ink">Aucune réservation organisée pour le moment</h2>
         <p class="text-ws-muted">Créez une réservation pour choisir une salle et son créneau.</p>
         <a th:href="@{/reservations/nouvelle}" class="ws-pill ws-pill-primary mt-2">Réserver une salle</a>
     </section>

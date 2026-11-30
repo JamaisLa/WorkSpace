@@ -30,6 +30,13 @@ public class ReservationForm {
 
     private Set<@NotNull @Positive Long> equipementIds = new LinkedHashSet<>();
 
+    private Set<@NotNull @Positive Long> participantIds = new LinkedHashSet<>();
+
+    public Set<Long> getParticipantIds() { return participantIds; }
+    public void setParticipantIds(Set<Long> participantIds) {
+        this.participantIds = participantIds == null ? new LinkedHashSet<>() : new LinkedHashSet<>(participantIds);
+    }
+
     public Long getSalleId() { return salleId; }
     public void setSalleId(Long salleId) { this.salleId = salleId; }
     public String getObjet() { return objet; }

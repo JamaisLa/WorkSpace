@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+    <title>Notifications — WorkSpace</title>
+</head>
+<body class="ws-body">
+<th:block th:replace="~{fragments/navigation :: header(true, 'notifications')}"></th:block>
+<main id="contenu" tabindex="-1" class="ws-page">
+    <h1 class="ws-page-title">Notifications</h1>
+    <p th:if="${#lists.isEmpty(notifications) and #lists.isEmpty(annulations)}">Vous n’avez aucune notification.</p>
+    <ul th:unless="${#lists.isEmpty(annulations)}" class="grid gap-ws-sm" aria-label="Annulations">
+        <li th:each="annulation : ${annulations}" class="ws-panel grid gap-2 p-ws-lg"
+            th:classappend="${!annulation.lue ? 'font-bold' : ''}">
+            <h2 class="flex items-center gap-2">
+                <span th:unless="${annulation.lue}" class="size-2 shrink-0 rounded-full bg-ws-accent" aria-hidden="true"></span>
+                <span th:unless="${annulation.lue}" class="sr-only">Notification non lue</span>
+                <span th:text="|${annulation.objet} · Annulation|"></span>
+            </h2>
+            <p th:text="${annulation.message}"></p>
+            <p>
+                Créneau initial
+                <time th:datetime="${annulation.debut}"
+                      th:text="${#temporals.format(annulation.debut, 'dd/MM/yyyy HH:mm')}"></time>
+            </p>
+            <form th:unless="${annulation.lue}" method="post" class="font-normal"
+                  th:action="@{/notifications/annulations/{id}/lire(id=${annulation.id})}">
+                <button type="submit" class="ws-pill ws-pill-secondary">Marquer comme lue</button>
+            </form>
+        </li>
+    </ul>
+    <ul th:unless="${#lists.isEmpty(notifications)}" class="grid gap-ws-sm">
+        <li th:each="notification : ${notifications}" class="ws-panel grid gap-2 p-ws-lg"
+            th:classappend="${notification.nonLue ? 'font-bold' : ''}">
+            <h2 class="flex items-center gap-2">
+                <span th:if="${notification.nonLue}" class="size-2 rounded-full bg-ws-accent" aria-hidden="true"></span>
+                <span th:if="${notification.nonLue}" class="sr-only">Notification non lue</span>
+                <span th:text="${notification.objet}"></span>
+            </h2>
+            <p th:text="|${notification.organisateur} vous a ajouté à cette réunion.|"></p>
+            <p th:text="${notification.salle}"></p>
+            <p>
+                Du <time th:datetime="${notification.debut}" th:text="${#temporals.format(notification.debut, 'dd/MM/yyyy HH:mm')}"></time>
+                au <time th:datetime="${notification.fin}" th:text="${#temporals.format(notification.fin, 'dd/MM/yyyy HH:mm')}"></time>
+            </p>
+            <div class="flex flex-wrap gap-2 font-normal">
+                <a class="ws-pill ws-pill-secondary"
+                   th:href="@{/reservations/invitations/{id}(id=${notification.id})}">Voir la réservation</a>
+                <form th:if="${notification.nonLue}" method="post"
+                      th:action="@{/notifications/{id}/lire(id=${notification.id})}">
+                    <button type="submit" class="ws-pill ws-pill-secondary">Marquer comme lue</button>
+                </form>
+            </div>
+        </li>
+    </ul>
+</main>
+<footer th:replace="~{fragments/footer :: credits}"></footer>
+</body>
+</html>

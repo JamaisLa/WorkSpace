@@ -59,8 +59,43 @@
             <label for="nombreParticipants" class="ws-label">Nombre de participants</label>
             <input id="nombreParticipants" type="number" min="1" step="1" th:field="*{nombreParticipants}"
                    class="ws-field sm:max-w-48" th:errorclass="ws-field-invalid" required>
+            <p class="text-sm text-ws-muted">Comptez toutes les personnes attendues, y compris celles sans compte WorkSpace.</p>
             <p th:errors="*{nombreParticipants}" class="ws-field-error"></p>
         </div>
+        <fieldset id="participants" th:if="${participantsDisponibles != null}" class="grid gap-3">
+            <legend class="ws-label">Participants invités (facultatif)</legend>
+            <div data-recherche class="relative">
+                <div data-champ hidden>
+                    <label for="rechercheParticipant" class="ws-label">Rechercher un collègue</label>
+                    <input id="rechercheParticipant" type="search" class="ws-field" autocomplete="off"
+                           placeholder="Nom ou prénom" role="combobox" aria-expanded="false"
+                           aria-haspopup="dialog" aria-controls="menuParticipants">
+                </div>
+                <div id="menuParticipants" aria-label="Choisir un collègue">
+                    <ul id="participantsDisponibles" class="max-h-52 space-y-2 overflow-y-auto"
+                        aria-label="Comptes disponibles">
+                        <li th:each="participant : ${participantsDisponibles}">
+                            <div class="flex items-center gap-3 rounded-lg border border-ws-line px-4 py-2 hover:bg-ws-raised">
+                                <label class="flex flex-1 cursor-pointer items-center justify-between gap-3">
+                                    <span data-nom th:text="${participant.prenom + ' ' + participant.nom}"></span>
+                                    <input type="checkbox" th:field="*{participantIds}" th:value="${participant.id}"
+                                           class="size-4 accent-ws-accent">
+                                </label>
+                                <span data-action hidden>
+                                    <button type="button" data-retirer class="ws-pill ws-pill-secondary"
+                                            th:attr="aria-label=${'Retirer ' + participant.prenom + ' ' + participant.nom}">↩</button>
+                                </span>
+                            </div>
+                        </li>
+                    </ul>
+                    <p data-aucun class="text-sm text-ws-muted" th:hidden="${!#lists.isEmpty(participantsDisponibles)}">
+                        Aucun compte disponible.
+                    </p>
+                </div>
+            </div>
+            <ul data-selection class="space-y-2" aria-label="Participants sélectionnés"></ul>
+            <p th:errors="*{participantIds}" class="ws-field-error"></p>
+        </fieldset>
         <fieldset class="grid gap-3">
             <legend class="ws-label">Équipements mobiles (facultatif)</legend>
             <p class="text-sm text-ws-muted">Seuls les équipements mobiles hors maintenance sont proposés ; leur disponibilité dépend du créneau choisi.</p>
@@ -80,5 +115,90 @@
 </main>
 
 <footer th:replace="~{fragments/footer :: credits}"></footer>
+<script th:if="${participantsDisponibles != null}">
+    const participants = document.querySelector('#participants');
+    const recherche = participants.querySelector('input[type="search"]');
+    const rechercheBloc = participants.querySelector('[data-recherche]');
+    const menu = participants.querySelector('#menuParticipants');
+    const disponibles = participants.querySelector('#participantsDisponibles');
+    const selection = participants.querySelector('[data-selection]');
+    const aucun = participants.querySelector('[data-aucun]');
+    const lignes = [...disponibles.children];
+
+    function normaliser(texte) {
+        return texte.toLocaleLowerCase('fr').normalize('NFD').replace(/\p{M}/gu, '');
+    }
+
+    function actualiserParticipants() {
+        const mots = normaliser(recherche.value.trim()).split(/\s+/);
+        let resultat = false;
+        for (const ligne of lignes) {
+            const caseParticipant = ligne.querySelector('input[type="checkbox"]');
+            const nom = normaliser(ligne.querySelector('[data-nom]').textContent);
+            const choisi = caseParticipant.checked;
+            ligne.hidden = !choisi && !mots.every(mot => nom.includes(mot));
+            caseParticipant.hidden = choisi;
+            ligne.querySelector('[data-action]').hidden = !choisi;
+            const liste = choisi ? selection : disponibles;
+            if (ligne.parentElement !== liste) {
+                liste.append(ligne);
+            }
+            resultat ||= !choisi && !ligne.hidden;
+        }
+        aucun.hidden = resultat;
+    }
+
+    function afficherMenu(ouvert) {
+        menu.hidden = !ouvert;
+        recherche.setAttribute('aria-expanded', String(ouvert));
+    }
+
+    participants.querySelector('[data-champ]').hidden = false;
+    menu.classList.add('absolute', 'inset-x-0', 'top-full', 'z-10', 'mt-1', 'ws-panel', 'p-2', 'shadow-ws-floating');
+    menu.setAttribute('role', 'dialog');
+    afficherMenu(false);
+    recherche.addEventListener('focus', () => afficherMenu(true));
+    recherche.addEventListener('click', () => afficherMenu(true));
+    recherche.addEventListener('input', () => {
+        actualiserParticipants();
+        afficherMenu(true);
+    });
+    recherche.addEventListener('keydown', event => {
+        if (event.key === 'ArrowDown') {
+            event.preventDefault();
+            afficherMenu(true);
+            disponibles.querySelector('li:not([hidden]) input[type="checkbox"]')?.focus();
+        }
+    });
+    rechercheBloc.addEventListener('focusout', event => {
+        if (!rechercheBloc.contains(event.relatedTarget)) {
+            afficherMenu(false);
+        }
+    });
+    rechercheBloc.addEventListener('keydown', event => {
+        if (event.key === 'Escape' && !menu.hidden) {
+            event.preventDefault();
+            recherche.focus();
+            afficherMenu(false);
+        }
+    });
+    for (const ligne of lignes) {
+        const caseParticipant = ligne.querySelector('input[type="checkbox"]');
+        const retirer = ligne.querySelector('[data-retirer]');
+        caseParticipant.addEventListener('change', () => {
+            actualiserParticipants();
+            if (caseParticipant.checked) {
+                retirer.focus();
+                afficherMenu(false);
+            }
+        });
+        retirer.addEventListener('click', () => {
+            caseParticipant.checked = false;
+            actualiserParticipants();
+            recherche.focus();
+        });
+    }
+    actualiserParticipants();
+</script>
 </body>
 </html>

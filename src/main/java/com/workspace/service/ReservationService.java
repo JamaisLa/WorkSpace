@@ -5,6 +5,7 @@ import com.workspace.dto.ReservationResume;
 import com.workspace.dto.DisponibiliteHeure;
 import com.workspace.dto.DisponibiliteSalle;
 import com.workspace.model.Employe;
+import com.workspace.model.RoleEmploye;
 import com.workspace.model.Equipement;
 import com.workspace.model.EtatEquipement;
 import com.workspace.model.MobiliteEquipement;
@@ -47,16 +48,19 @@ public class ReservationService {
     private final EmployeRepository employeRepository;
     private final EquipementRepository equipementRepository;
     private final ZoneId zoneId;
+    private final NotificationAnnulationService notificationsAnnulation;
 
     public ReservationService(ReservationRepository reservationRepository,
                               SalleRepository salleRepository,
                               EmployeRepository employeRepository,
                               EquipementRepository equipementRepository,
+                              NotificationAnnulationService notificationsAnnulation,
                               @Value("${workspace.time-zone:Europe/Paris}") String fuseauHoraire) {
         this.reservationRepository = reservationRepository;
         this.salleRepository = salleRepository;
         this.employeRepository = employeRepository;
         this.equipementRepository = equipementRepository;
+        this.notificationsAnnulation = notificationsAnnulation;
         this.zoneId = ZoneId.of(fuseauHoraire);
     }
 
@@ -83,6 +87,38 @@ public class ReservationService {
                 .toList();
     }
 
+    public List<ParticipantDisponible> participantsDisponibles(String identifiantEmploye) {
+        Employe organisateur = employeRepository.findByIdentifiantConnexionIgnoreCase(identifiantEmploye)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Employé introuvable."));
+        return employeRepository.findAllByIdNotOrderByNomAscPrenomAsc(organisateur.getId()).stream()
+                .filter(participant -> peutInviter(organisateur, participant))
+                .map(participant -> new ParticipantDisponible(participant.getId(), participant.getPrenom(),
+                        participant.getNom()))
+                .toList();
+    }
+
+    public record ParticipantDisponible(Long id, String prenom, String nom) {
+    }
+
+    private Set<Employe> verifierParticipants(ReservationForm form, Employe organisateur) {
+        Set<Long> ids = form.getParticipantIds();
+        if (ids.size() > form.getNombreParticipants()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Le nombre de participants ne peut pas être inférieur au nombre d’invités.");
+        }
+        List<Employe> participants = employeRepository.findAllById(ids);
+        if (participants.size() != ids.size() || participants.stream().anyMatch(participant ->
+                participant.getId().equals(organisateur.getId()) || !peutInviter(organisateur, participant))) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Un des comptes sélectionnés ne peut pas être invité.");
+        }
+        return Set.copyOf(participants);
+    }
+
+    private boolean peutInviter(Employe organisateur, Employe participant) {
+        return organisateur.getRole() == RoleEmploye.ADMIN || participant.getRole() == RoleEmploye.EMPLOYE;
+    }
+
     public List<Equipement> equipementsReservables() {
         return equipementRepository.findAllByMobiliteAndEtatNotOrderByNomAsc(
                 MobiliteEquipement.MOBILE, EtatEquipement.MAINTENANCE);
@@ -102,7 +138,11 @@ public class ReservationService {
 
     @Transactional
     public void annuler(Long id, String identifiantEmploye) {
-        reservationRepository.delete(trouverReservation(id, identifiantEmploye));
+        Reservation reservation = reservationRepository
+                .findForUpdateByIdAndEmploye_IdentifiantConnexionIgnoreCase(id, identifiantEmploye)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Réservation introuvable."));
+        notificationsAnnulation.notifierInvites(reservation);
+        reservationRepository.delete(reservation);
     }
 
     private Reservation trouverReservation(Long id, String identifiantEmploye) {
@@ -122,6 +162,7 @@ public class ReservationService {
 
         Reservation reservation = new Reservation(salle, employe, form.getDateDebut(), form.getDateFin(),
                 form.getObjet(), form.getNombreParticipants(), equipements);
+        reservation.getInvites().addAll(verifierParticipants(form, employe));
         return reservationRepository.save(reservation).getId();
     }
 
@@ -176,7 +217,7 @@ public class ReservationService {
         return equipements;
     }
 
-    private static ReservationResume resume(Reservation reservation) {
+    static ReservationResume resume(Reservation reservation) {
         List<String> nomsEquipements = reservation.getEquipements().stream()
                 .map(Equipement::getNom)
                 .sorted()

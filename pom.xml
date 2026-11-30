@@ -28,6 +28,8 @@
 	</scm>
 	<properties>
 		<java.version>21</java.version>
+		<!-- Use the installed JDK compiler even when Maven is launched by a standalone JRE. -->
+		<maven.compiler.fork>true</maven.compiler.fork>
 	</properties>
 	<dependencies>
 		<dependency>

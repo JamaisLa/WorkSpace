@@ -60,6 +60,18 @@ public class Reservation {
             inverseJoinColumns = @JoinColumn(name = "equipement_id"))
     private Set<Equipement> equipements = new LinkedHashSet<>();
 
+    @ManyToMany(fetch = FetchType.LAZY)
+    @JoinTable(name = "reservation_invite",
+            joinColumns = @JoinColumn(name = "reservation_id"),
+            inverseJoinColumns = @JoinColumn(name = "employe_id"))
+    private Set<Employe> invites = new LinkedHashSet<>();
+
+    @ManyToMany(fetch = FetchType.LAZY)
+    @JoinTable(name = "reservation_invitation_lue",
+            joinColumns = @JoinColumn(name = "reservation_id"),
+            inverseJoinColumns = @JoinColumn(name = "employe_id"))
+    private Set<Employe> invitationsLues = new LinkedHashSet<>();
+
     protected Reservation() {
     }
 
@@ -124,6 +136,14 @@ public class Reservation {
 
     public void setNombreParticipants(int nombreParticipants) {
         this.nombreParticipants = nombreParticipants;
+    }
+
+    public Set<Employe> getInvitationsLues() {
+        return invitationsLues;
+    }
+
+    public Set<Employe> getInvites() {
+        return invites;
     }
 
     public Set<Equipement> getEquipements() {

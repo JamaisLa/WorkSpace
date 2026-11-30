@@ -17,6 +17,7 @@
             dans la salle <strong th:text="${reservation.salle}"></strong>,
             du <span th:text="${reservation.dateDebut}"></span>
             au <span th:text="${reservation.dateFin}"></span>.
+            Les participants invités seront prévenus dans WorkSpace.
         </p>
         <form method="post" th:action="@{/reservations/{id}/annuler(id=${reservation.id})}" class="mt-7 ws-actions">
             <button type="submit" class="ws-pill ws-pill-secondary">Confirmer l’annulation</button>

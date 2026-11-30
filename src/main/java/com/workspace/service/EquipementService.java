@@ -7,9 +7,11 @@ import com.workspace.model.Equipement;
 import com.workspace.model.EtatEquipement;
 import com.workspace.model.MobiliteEquipement;
 import com.workspace.model.Salle;
+import com.workspace.model.Reservation;
 import com.workspace.model.TypeEquipement;
 import com.workspace.repository.EquipementRepository;
 import com.workspace.repository.SalleRepository;
+import com.workspace.repository.ReservationRepository;
 import com.workspace.repository.TypeEquipementRepository;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
@@ -28,13 +30,18 @@ public class EquipementService {
     private final EquipementRepository equipementRepository;
     private final TypeEquipementRepository typeEquipementRepository;
     private final SalleRepository salleRepository;
+    private final ReservationRepository reservationRepository;
+    private final NotificationAnnulationService notificationsAnnulation;
 
     public EquipementService(EquipementRepository equipementRepository,
                              TypeEquipementRepository typeEquipementRepository,
-                             SalleRepository salleRepository) {
+                             SalleRepository salleRepository, ReservationRepository reservationRepository,
+                             NotificationAnnulationService notificationsAnnulation) {
         this.equipementRepository = equipementRepository;
         this.typeEquipementRepository = typeEquipementRepository;
         this.salleRepository = salleRepository;
+        this.reservationRepository = reservationRepository;
+        this.notificationsAnnulation = notificationsAnnulation;
     }
 
     public List<EquipementResume> rechercher(String recherche, EtatEquipement etat) {
@@ -134,7 +141,14 @@ public class EquipementService {
 
     @Transactional
     public void supprimer(Long id) {
-        Equipement equipement = trouver(id);
+        Equipement equipement = equipementRepository.findForReservationById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Équipement introuvable"));
+        List<Reservation> reservations = reservationRepository.findForUpdateByEquipement(equipement);
+        String message = "Un administrateur a supprimé l’équipement « " + equipement.getNom()
+                + " » (" + equipement.getReference() + "). La réservation a été annulée.";
+        reservations.forEach(reservation -> notificationsAnnulation.notifierSuppressionRessource(reservation, message));
+        reservationRepository.deleteAll(reservations);
+        reservationRepository.flush();
         equipementRepository.delete(equipement);
     }
 

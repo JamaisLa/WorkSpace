@@ -3,6 +3,7 @@ package com.workspace.controller;
 import com.workspace.dto.ReservationForm;
 import com.workspace.dto.SalleResume;
 import com.workspace.service.ReservationService;
+import com.workspace.service.InvitationService;
 import com.workspace.service.SalleService;
 import jakarta.validation.Valid;
 import org.springframework.stereotype.Controller;
@@ -31,20 +32,24 @@ import java.util.Locale;
 public class ReservationController {
     private final ReservationService reservationService;
     private final SalleService salleService;
+    private final InvitationService invitationService;
 
-    public ReservationController(ReservationService reservationService, SalleService salleService) {
+    public ReservationController(ReservationService reservationService, SalleService salleService,
+                                 InvitationService invitationService) {
         this.reservationService = reservationService;
         this.salleService = salleService;
+        this.invitationService = invitationService;
     }
 
     @InitBinder("reservationForm")
     void configurerFormulaire(WebDataBinder binder) {
-        binder.setAllowedFields("salleId", "objet", "dateDebut", "dateFin", "nombreParticipants", "equipementIds");
+        binder.setAllowedFields("salleId", "objet", "dateDebut", "dateFin", "nombreParticipants", "equipementIds", "participantIds");
     }
 
     @GetMapping
     public String lister(Authentication authentication, Model model) {
         model.addAttribute("reservations", reservationService.mesReservations(authentication.getName()));
+        model.addAttribute("reservationsInvitees", invitationService.notifications(authentication.getName()));
         return "reservations/list";
     }
 
@@ -98,13 +103,14 @@ public class ReservationController {
                              @DateTimeFormat(pattern = "yyyy-MM-dd'T'HH:mm") LocalDateTime dateDebut,
                              @RequestParam(required = false)
                              @DateTimeFormat(pattern = "yyyy-MM-dd'T'HH:mm") LocalDateTime dateFin,
-                             Model model) {
+                             Authentication authentication, Model model) {
         ReservationForm form = new ReservationForm();
         form.setSalleId(salleId);
         form.setDateDebut(dateDebut);
         form.setDateFin(dateFin == null && dateDebut != null ? dateDebut.plusHours(1) : dateFin);
         model.addAttribute("reservationForm", form);
         preparerFormulaire(model, dateDebut == null ? reservationService.aujourdHui() : dateDebut.toLocalDate());
+        model.addAttribute("participantsDisponibles", reservationService.participantsDisponibles(authentication.getName()));
         preparerCreneauChoisi(model, salleId, dateDebut, form.getDateFin());
         return "reservations/form";
     }
@@ -124,6 +130,7 @@ public class ReservationController {
         LocalDate dateRetour = reservationForm.getDateDebut() == null
                 ? reservationService.aujourdHui() : reservationForm.getDateDebut().toLocalDate();
         preparerFormulaire(model, dateRetour);
+        model.addAttribute("participantsDisponibles", reservationService.participantsDisponibles(authentication.getName()));
         preparerCreneauChoisi(model, reservationForm.getSalleId(), reservationForm.getDateDebut(), reservationForm.getDateFin());
         return "reservations/form";
     }
