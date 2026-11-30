@@ -4,21 +4,29 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <link rel="stylesheet" th:href="@{/css/style.css}">
-    <title>Annuler une réservation — WorkSpace</title>
+    <title th:text="${suppressionHistorique ? 'Supprimer une réservation — WorkSpace' : 'Annuler une réservation — WorkSpace'}">Annuler une réservation — WorkSpace</title>
 </head>
 <body class="ws-body">
 <th:block th:replace="~{fragments/navigation :: header(true, 'reservations')}"></th:block>
 
 <main id="contenu" tabindex="-1" class="ws-page max-w-ws-form">
-    <h1 class="ws-page-title">Annuler cette réservation ?</h1>
+    <h1 class="ws-page-title" th:text="${suppressionHistorique ? 'Supprimer cette réservation de l’historique ?' : 'Annuler cette réservation ?'}">Annuler cette réservation ?</h1>
     <section class="ws-panel p-6 sm:p-8" aria-label="Confirmation d’annulation">
         <p class="leading-7 text-ws-muted">
-            Vous allez annuler <strong th:text="${reservation.objet}"></strong>
-            dans la salle <strong th:text="${reservation.salle}"></strong>,
+            Vous allez <span th:text="${suppressionHistorique ? 'supprimer de l’historique' : 'annuler'}">annuler</span>
+            <strong th:text="${reservation.objet}"></strong>
+            <span th:if="${reservation.reservationEquipementSeule}">pour cette réservation de matériel</span>
+            <span th:unless="${reservation.reservationEquipementSeule}">dans la salle <strong th:text="${reservation.salle}"></strong></span>,
             du <span th:text="${reservation.dateDebut}"></span>
             au <span th:text="${reservation.dateFin}"></span>.
         </p>
-        <form method="post" th:action="@{/reservations/{id}/annuler(id=${reservation.id})}" class="mt-7 ws-actions">
+        <form th:if="${suppressionHistorique}" method="post"
+              th:action="@{/reservations/{id}/supprimer-historique(id=${reservation.id})}" class="mt-7 ws-actions">
+            <button type="submit" class="ws-pill ws-pill-secondary">Confirmer la suppression</button>
+            <a th:href="@{/reservations/{id}(id=${reservation.id})}" class="ws-pill ws-pill-primary">Garder dans l’historique</a>
+        </form>
+        <form th:unless="${suppressionHistorique}" method="post"
+              th:action="@{/reservations/{id}/annuler(id=${reservation.id})}" class="mt-7 ws-actions">
             <button type="submit" class="ws-pill ws-pill-secondary">Confirmer l’annulation</button>
             <a th:href="@{/reservations/{id}(id=${reservation.id})}" class="ws-pill ws-pill-primary">Garder la réservation</a>
         </form>

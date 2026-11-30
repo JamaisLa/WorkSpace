@@ -17,6 +17,7 @@
             <p class="mt-3 text-ws-muted" th:text="${dateLibelle}"></p>
         </div>
         <form method="get" th:action="@{/reservations/disponibilites}" class="flex flex-wrap items-end gap-ws-sm">
+            <input th:if="${salleId != null}" type="hidden" name="salleId" th:value="${salleId}">
             <div>
                 <label for="date" class="ws-label">Choisir une date</label>
                 <input id="date" name="date" type="date" class="ws-field"
@@ -27,15 +28,19 @@
     </div>
 
     <p th:if="${error}" th:text="${error}" role="alert" class="ws-alert"></p>
+    <div th:if="${salleSelectionnee}" class="flex flex-wrap items-center gap-3">
+        <p class="text-ws-muted">Salle choisie : <strong th:text="${salleSelectionnee}"></strong></p>
+        <a th:href="@{/reservations/disponibilites}" class="ws-link-inline">Afficher toutes les salles</a>
+    </div>
 
     <div class="flex flex-wrap items-center justify-between gap-ws-md">
         <div class="flex flex-wrap items-center gap-ws-sm">
             <a th:if="${date.isAfter(dateMinimum)}"
-               th:href="@{/reservations/disponibilites(date=${datePrecedente})}"
+               th:href="@{/reservations/disponibilites(date=${datePrecedente},salleId=${salleId})}"
                class="ws-pill ws-pill-secondary">← Jour précédent</a>
             <span th:unless="${date.isAfter(dateMinimum)}" class="ws-pill ws-pill-secondary opacity-50"
                   aria-disabled="true">← Jour précédent</span>
-            <a th:href="@{/reservations/disponibilites(date=${dateSuivante})}"
+            <a th:href="@{/reservations/disponibilites(date=${dateSuivante},salleId=${salleId})}"
                class="ws-pill ws-pill-secondary">Jour suivant →</a>
         </div>
         <p class="text-ws-small text-ws-muted">Sélectionnez une heure disponible pour commencer votre réservation.</p>

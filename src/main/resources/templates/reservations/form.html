@@ -10,9 +10,12 @@
 <th:block th:replace="~{fragments/navigation :: header(true, 'reservations')}"></th:block>
 
 <main id="contenu" tabindex="-1" class="ws-page max-w-ws-form">
-    <a th:href="@{/reservations/disponibilites(date=${dateRetour})}" class="ws-link-inline text-sm">← Retour aux disponibilités</a>
-    <h1 class="ws-page-title">Nouvelle réservation</h1>
-    <form method="post" th:action="@{/reservations}" th:object="${reservationForm}"
+    <a th:unless="${modification}" th:href="@{/reservations/disponibilites(date=${dateRetour})}" class="ws-link-inline text-sm">← Retour aux disponibilités</a>
+    <a th:if="${modification}" th:href="@{/reservations/{id}(id=${reservationId})}" class="ws-link-inline text-sm">← Retour aux détails</a>
+    <h1 class="ws-page-title" th:text="${modification ? 'Modifier la réservation' : 'Nouvelle réservation'}">Nouvelle réservation</h1>
+    <form method="post"
+          th:action="${modification} ? @{/reservations/{id}/modifier(id=${reservationId})} : @{/reservations}"
+          th:object="${reservationForm}"
           class="ws-panel grid gap-5 p-6 sm:p-8">
         <div th:if="${#fields.hasGlobalErrors()}" role="alert" class="ws-alert">
             <p th:each="error : ${#fields.globalErrors()}" th:text="${error}"></p>
@@ -73,8 +76,10 @@
             </label>
         </fieldset>
         <div class="ws-actions border-t border-ws-line pt-6">
-            <button type="submit" class="ws-pill ws-pill-primary">Créer la réservation</button>
-            <a th:href="@{/reservations}" class="ws-pill ws-pill-secondary">Annuler</a>
+            <button type="submit" class="ws-pill ws-pill-primary"
+                    th:text="${modification ? 'Enregistrer les modifications' : 'Créer la réservation'}">Créer la réservation</button>
+            <a th:if="${modification}" th:href="@{/reservations/{id}(id=${reservationId})}" class="ws-pill ws-pill-secondary">Annuler</a>
+            <a th:unless="${modification}" th:href="@{/reservations}" class="ws-pill ws-pill-secondary">Annuler</a>
         </div>
     </form>
 </main>

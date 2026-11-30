@@ -55,7 +55,7 @@
                     <th scope="col" role="columnheader">Salle</th>
                     <th scope="col" role="columnheader">Localisation</th>
                     <th scope="col" role="columnheader">Capacité</th>
-                    <th scope="col" role="columnheader">Détails</th>
+                    <th scope="col" role="columnheader">Actions</th>
                 </tr>
                 </thead>
                 <tbody role="rowgroup">
@@ -70,8 +70,12 @@
                         <span class="ws-chip" th:text="${salle.capacite} + ' pers.'"></span>
                     </td>
                     <td role="cell">
-                        <span aria-hidden="true" class="ws-cell-label">Détails</span>
-                        <a th:href="@{/salles/{id}(id=${salle.id})}" class="ws-link-inline">Consulter</a>
+                        <span aria-hidden="true" class="ws-cell-label">Actions</span>
+                        <div class="flex flex-wrap gap-2">
+                            <a th:href="@{/salles/{id}(id=${salle.id})}" class="ws-link-inline">Consulter</a>
+                            <a th:if="${!admin}" th:href="@{/reservations/disponibilites(salleId=${salle.id})}"
+                               class="ws-link-inline">Réserver</a>
+                        </div>
                     </td>
                 </tr>
                 </tbody>
