@@ -43,6 +43,8 @@
            class="ws-pill ws-pill-secondary">Annuler la réservation</a>
         <a th:if="${reservation.historique}" th:href="@{/reservations/{id}/supprimer-historique(id=${reservation.id})}"
            class="ws-pill ws-pill-secondary">Supprimer de l’historique</a>
+        <a th:href="@{/reservations/{id}/agenda.ics(id=${reservation.id})}"
+           class="ws-pill ws-pill-secondary">Ajouter à mon agenda</a>
     </div>
 </main>
 

@@ -3,6 +3,7 @@ package com.workspace.controller;
 import com.workspace.dto.ReservationForm;
 import com.workspace.dto.ReservationEquipementForm;
 import com.workspace.dto.SalleResume;
+import com.workspace.service.ReservationCalendarService;
 import com.workspace.service.ReservationService;
 import com.workspace.service.InvitationService;
 import com.workspace.service.SalleService;
@@ -21,6 +22,10 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.security.core.Authentication;
 import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.CacheControl;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
@@ -34,12 +39,16 @@ import java.util.Locale;
 @RequestMapping("/reservations")
 public class ReservationController {
     private final ReservationService reservationService;
+    private final ReservationCalendarService reservationCalendarService;
     private final SalleService salleService;
     private final InvitationService invitationService;
 
-    public ReservationController(ReservationService reservationService, SalleService salleService,
+    public ReservationController(ReservationService reservationService,
+                                 ReservationCalendarService reservationCalendarService,
+                                 SalleService salleService,
                                  InvitationService invitationService) {
         this.reservationService = reservationService;
+        this.reservationCalendarService = reservationCalendarService;
         this.salleService = salleService;
         this.invitationService = invitationService;
     }
@@ -77,6 +86,18 @@ public class ReservationController {
     public String consulter(@PathVariable Long id, Authentication authentication, Model model) {
         model.addAttribute("reservation", reservationService.consulter(id, authentication.getName()));
         return "reservations/detail";
+    }
+
+    @GetMapping(value = "/{id:[0-9]+}/agenda.ics", produces = "text/calendar")
+    public ResponseEntity<byte[]> ajouterAgenda(@PathVariable Long id, Authentication authentication) {
+        byte[] fichier = reservationCalendarService.generer(id, authentication.getName())
+                .getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        return ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType("text/calendar;charset=UTF-8"))
+                .header(HttpHeaders.CONTENT_DISPOSITION,
+                        "attachment; filename=\"reservation-" + id + ".ics\"")
+                .cacheControl(CacheControl.noStore())
+                .body(fichier);
     }
 
     @GetMapping("/{id:[0-9]+}/modifier")
