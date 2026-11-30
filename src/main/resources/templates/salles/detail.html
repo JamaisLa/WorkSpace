@@ -17,7 +17,11 @@
             <h1 class="ws-page-title break-words" th:text="${salle.nom}"></h1>
             <p class="mt-3 break-words text-ws-muted" th:text="${salle.localisation}"></p>
         </div>
-        <a th:if="${admin}" th:href="@{/salles/{id}/modifier(id=${salle.id})}" class="ws-pill ws-pill-primary">Modifier la salle</a>
+        <div class="ws-actions">
+            <a th:if="${admin}" th:href="@{/salles/{id}/modifier(id=${salle.id})}" class="ws-pill ws-pill-primary">Modifier la salle</a>
+            <a th:unless="${admin}" th:href="@{/reservations/disponibilites(salleId=${salle.id})}"
+               class="ws-pill ws-pill-primary">Réserver cette salle</a>
+        </div>
     </div>
     <section class="ws-panel p-6 sm:p-8" aria-labelledby="informations-title">
         <h2 id="informations-title" class="ws-section-title">Informations de la salle</h2>

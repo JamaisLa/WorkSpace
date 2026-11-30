@@ -15,7 +15,8 @@
         <p class="leading-7 text-ws-muted">
             Vous allez <span th:text="${suppressionHistorique ? 'supprimer de l’historique' : 'annuler'}">annuler</span>
             <strong th:text="${reservation.objet}"></strong>
-            dans la salle <strong th:text="${reservation.salle}"></strong>,
+            <span th:if="${reservation.reservationEquipementSeule}">pour cette réservation de matériel</span>
+            <span th:unless="${reservation.reservationEquipementSeule}">dans la salle <strong th:text="${reservation.salle}"></strong></span>,
             du <span th:text="${reservation.dateDebut}"></span>
             au <span th:text="${reservation.dateFin}"></span>.
         </p>
