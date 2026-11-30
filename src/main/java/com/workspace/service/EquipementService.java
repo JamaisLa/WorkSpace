@@ -6,10 +6,12 @@ import com.workspace.dto.EquipementResume;
 import com.workspace.model.Equipement;
 import com.workspace.model.EtatEquipement;
 import com.workspace.model.MobiliteEquipement;
+import com.workspace.model.Reservation;
 import com.workspace.model.Salle;
 import com.workspace.model.Reservation;
 import com.workspace.model.TypeEquipement;
 import com.workspace.repository.EquipementRepository;
+import com.workspace.repository.ReservationRepository;
 import com.workspace.repository.SalleRepository;
 import com.workspace.repository.ReservationRepository;
 import com.workspace.repository.TypeEquipementRepository;
@@ -150,6 +152,10 @@ public class EquipementService {
         reservationRepository.deleteAll(reservations);
         reservationRepository.flush();
         equipementRepository.delete(equipement);
+    }
+
+    public long nombreReservations(Long id) {
+        return reservationRepository.countByEquipements_Id(id);
     }
 
     private void verifierReferenceDisponible(String reference, Long id) {

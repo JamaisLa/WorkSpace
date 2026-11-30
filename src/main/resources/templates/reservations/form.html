@@ -4,16 +4,19 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <link rel="stylesheet" th:href="@{/css/style.css}">
-    <title>Réserver une salle — WorkSpace</title>
+    <title th:text="${modification ? 'Modifier la réservation — WorkSpace' : 'Réserver une salle — WorkSpace'}">Réserver une salle — WorkSpace</title>
 </head>
 <body class="ws-body">
 <th:block th:replace="~{fragments/navigation :: header(true, 'reservations')}"></th:block>
 
 <main id="contenu" tabindex="-1" class="ws-page max-w-ws-form">
-    <a th:href="@{/reservations/disponibilites(date=${dateRetour})}" class="ws-link-inline text-sm">← Retour aux disponibilités</a>
-    <h1 class="ws-page-title">Nouvelle réservation</h1>
-    <form method="post" th:action="@{/reservations}" th:object="${reservationForm}"
-          class="ws-panel grid gap-5 p-6 sm:p-8">
+    <a th:unless="${modification}" th:href="@{/reservations/disponibilites(date=${dateRetour})}" class="ws-link-inline text-ws-small">← Retour aux disponibilités</a>
+    <a th:if="${modification}" th:href="@{/reservations/disponibilites(reservationId=${reservationId},date=${dateRetour})}" class="ws-link-inline text-ws-small">← Retour aux disponibilités</a>
+    <h1 class="ws-page-title" th:text="${modification ? 'Modifier la réservation' : 'Nouvelle réservation'}">Nouvelle réservation</h1>
+    <form method="post"
+          th:action="${modification} ? @{/reservations/{id}/modifier(id=${reservationId})} : @{/reservations}"
+          th:object="${reservationForm}"
+          class="ws-panel grid gap-ws-lg p-ws-lg sm:p-ws-xl">
         <div th:if="${#fields.hasGlobalErrors()}" role="alert" class="ws-alert">
             <p th:each="error : ${#fields.globalErrors()}" th:text="${error}"></p>
         </div>
@@ -25,13 +28,16 @@
             <input type="hidden" th:field="*{salleId}">
             <input type="hidden" th:field="*{dateDebut}">
             <input type="hidden" th:field="*{dateFin}">
+            <p th:errors="*{salleId}" class="ws-field-error"></p>
+            <p th:errors="*{dateDebut}" class="ws-field-error"></p>
+            <p th:errors="*{dateFin}" class="ws-field-error"></p>
         </section>
         <div>
             <label for="objet" class="ws-label">Nom de la réunion</label>
             <input id="objet" th:field="*{objet}" class="ws-field" th:errorclass="ws-field-invalid" maxlength="200" required>
             <p th:errors="*{objet}" class="ws-field-error"></p>
         </div>
-        <div th:unless="${creneauChoisi}">
+        <div th:if="${!creneauChoisi and !modification}">
             <label for="salleId" class="ws-label">Salle</label>
             <select id="salleId" th:field="*{salleId}" class="ws-field" th:errorclass="ws-field-invalid" required>
                 <option value="">Choisir une salle</option>
@@ -41,7 +47,7 @@
             </select>
             <p th:errors="*{salleId}" class="ws-field-error"></p>
         </div>
-        <div th:unless="${creneauChoisi}" class="grid gap-4 sm:grid-cols-2">
+        <div th:if="${!creneauChoisi and !modification}" class="grid gap-4 sm:grid-cols-2">
             <div>
                 <label for="dateDebut" class="ws-label">Début</label>
                 <input id="dateDebut" type="datetime-local" th:field="*{dateDebut}"
@@ -54,6 +60,9 @@
                        class="ws-field" th:errorclass="ws-field-invalid" th:attr="min=${dateHeureMinimum}" required>
                 <p th:errors="*{dateFin}" class="ws-field-error"></p>
             </div>
+        </div>
+        <div th:if="${!creneauChoisi and modification}" role="alert" class="ws-alert">
+            Sélectionnez un créneau complet dans les disponibilités.
         </div>
         <div>
             <label for="nombreParticipants" class="ws-label">Nombre de participants</label>
@@ -98,18 +107,20 @@
         </fieldset>
         <fieldset class="grid gap-3">
             <legend class="ws-label">Équipements mobiles (facultatif)</legend>
-            <p class="text-sm text-ws-muted">Seuls les équipements mobiles hors maintenance sont proposés ; leur disponibilité dépend du créneau choisi.</p>
-            <p th:if="${#lists.isEmpty(equipements)}" class="text-sm text-ws-muted">Aucun équipement réservable.</p>
+            <p class="text-ws-small text-ws-muted">Seuls les équipements mobiles hors maintenance sont proposés ; leur disponibilité dépend du créneau choisi.</p>
+            <p th:if="${#lists.isEmpty(equipements)}" class="text-ws-small text-ws-muted">Aucun équipement réservable.</p>
             <label th:each="equipement : ${equipements}"
-                   class="flex items-center gap-3 rounded-lg border border-ws-line px-4 py-3 hover:bg-ws-raised">
+                   class="flex items-center gap-3 rounded-ws-control border border-ws-line px-4 py-3 hover:bg-ws-raised">
                 <input type="checkbox" th:field="*{equipementIds}" th:value="${equipement.id}"
                        class="size-4 accent-ws-accent focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ws-accent">
                 <span class="font-medium" th:text="${equipement.nom}"></span>
             </label>
         </fieldset>
         <div class="ws-actions border-t border-ws-line pt-6">
-            <button type="submit" class="ws-pill ws-pill-primary">Créer la réservation</button>
-            <a th:href="@{/reservations}" class="ws-pill ws-pill-secondary">Annuler</a>
+            <button th:if="${creneauChoisi or !modification}" type="submit" class="ws-pill ws-pill-primary"
+                    th:text="${modification ? 'Enregistrer les modifications' : 'Créer la réservation'}">Créer la réservation</button>
+            <a th:if="${modification}" th:href="@{/reservations/{id}(id=${reservationId})}" class="ws-pill ws-pill-secondary">Annuler</a>
+            <a th:unless="${modification}" th:href="@{/reservations}" class="ws-pill ws-pill-secondary">Annuler</a>
         </div>
     </form>
 </main>

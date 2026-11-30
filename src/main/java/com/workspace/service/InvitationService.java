@@ -17,8 +17,11 @@ import java.util.List;
 public class InvitationService {
     private final ReservationRepository reservations;
 
-    public InvitationService(ReservationRepository reservations) {
+    private final ReservationService reservationService;
+
+    public InvitationService(ReservationRepository reservations, ReservationService reservationService) {
         this.reservations = reservations;
+        this.reservationService = reservationService;
     }
 
     public boolean existeNonLue(String destinataire) {
@@ -39,7 +42,7 @@ public class InvitationService {
     public ReservationInvitee consulter(Long id, String destinataire) {
         Reservation reservation = reservations.findByIdAndInvites_IdentifiantConnexionIgnoreCase(id, destinataire)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
-        return new ReservationInvitee(ReservationService.resume(reservation), nomComplet(reservation.getEmploye()));
+        return new ReservationInvitee(reservationService.resume(reservation), nomComplet(reservation.getEmploye()));
     }
 
     @Transactional

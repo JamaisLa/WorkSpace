@@ -10,9 +10,9 @@
 <th:block th:replace="~{fragments/navigation :: header(${loggedIn}, 'accueil')}"></th:block>
 
 <main id="contenu" tabindex="-1" class="ws-container pb-ws-lg">
-    <section aria-labelledby="titre" class="flex flex-col items-center py-16 text-center ws-tablet:py-ws-section">
-        <h1 th:unless="${admin}" id="titre" class="font-ws-display text-ws-hero font-ws-display-medium ws-tablet:text-ws-hero-wide">Vos espaces.<br>Vos réservations.</h1>
-        <h1 th:if="${admin}" id="titre" class="font-ws-display text-ws-hero font-ws-display-medium ws-tablet:text-ws-hero-wide">Administration des espaces</h1>
+    <section aria-labelledby="titre" class="ws-home-hero flex flex-col items-center text-center">
+        <h1 th:unless="${admin}" id="titre">Vos espaces.<br>Vos réservations.</h1>
+        <h1 th:if="${admin}" id="titre">Administration des espaces</h1>
         <p th:if="${admin}" class="mt-ws-lg max-w-md text-ws-lead text-ws-muted">Gérez les salles et le matériel de votre équipe.</p>
         <p th:unless="${admin}" class="mt-ws-lg max-w-md text-ws-lead text-ws-muted">Gérez les salles et les équipements de votre équipe au même endroit.</p>
         <div th:unless="${loggedIn}" class="mt-ws-xl flex flex-wrap justify-center gap-ws-sm">
@@ -26,7 +26,7 @@
         <div th:if="${loggedIn and admin}" class="mt-ws-xl flex flex-wrap justify-center gap-ws-sm">
             <a class="ws-pill ws-pill-primary" th:href="@{/salles}">Gérer les salles</a>
             <a class="ws-pill ws-pill-secondary" th:href="@{/equipements}">Gérer les équipements</a>
-            <p class="basis-full text-ws-small text-ws-muted">Connecté avec <span class="text-ws-ink" th:text="${email}"></span></p>
+            <p class="min-w-0 basis-full text-ws-small wrap-anywhere text-ws-muted">Connecté avec <span class="text-ws-ink" th:text="${email}"></span></p>
         </div>
     </section>
 
@@ -41,12 +41,13 @@
                     <span class="col-start-2 row-start-3 mx-3 h-3 rounded-ws-pill bg-ws-ink/20 shadow-ws-floating"></span>
                 </div>
             </div>
-            <div class="flex flex-1 flex-col items-start p-ws-xl">
+            <div class="ws-home-card-body flex flex-1 flex-col items-start">
                 <h2 class="font-ws-display text-ws-card font-ws-display-medium">Salles</h2>
                 <p th:if="${admin}" class="mt-2 text-ws-muted">Ajoutez, modifiez et consultez les salles.</p>
                 <p th:unless="${admin}" class="mt-2 text-ws-muted">Trouvez un espace pour vos réunions et vos ateliers.</p>
-                <a th:if="${loggedIn}" class="ws-pill ws-pill-secondary mt-ws-md bg-ws-raised" th:href="@{/salles}"
-                   th:text="${admin ? 'Gérer les salles' : 'Consulter les salles'}">Consulter les salles</a>
+                <a th:if="${loggedIn}" class="ws-pill ws-pill-secondary mt-ws-md bg-ws-raised"
+                   th:href="@{/salles}"
+                   th:text="${admin ? 'Gérer les salles' : 'Réserver une salle'}">Réserver une salle</a>
             </div>
         </article>
 
@@ -63,12 +64,13 @@
                     </div>
                 </div>
             </div>
-            <div class="flex flex-1 flex-col items-start p-ws-xl">
+            <div class="ws-home-card-body flex flex-1 flex-col items-start">
                 <h2 class="font-ws-display text-ws-card font-ws-display-medium">Équipements</h2>
                 <p th:if="${admin}" class="mt-2 text-ws-muted">Gérez l’inventaire et les affectations du matériel.</p>
                 <p th:unless="${admin}" class="mt-2 text-ws-muted">Consultez le matériel pour préparer votre prochaine réunion.</p>
-                <a th:if="${loggedIn}" class="ws-pill ws-pill-secondary mt-ws-md bg-ws-raised" th:href="@{/equipements}"
-                   th:text="${admin ? 'Gérer les équipements' : 'Consulter les équipements'}">Consulter les équipements</a>
+                <a th:if="${loggedIn}" class="ws-pill ws-pill-secondary mt-ws-md bg-ws-raised"
+                   th:href="@{/equipements}"
+                   th:text="${admin ? 'Gérer les équipements' : 'Réserver des équipements'}">Réserver des équipements</a>
             </div>
         </article>
     </div>

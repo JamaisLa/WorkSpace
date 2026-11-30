@@ -10,15 +10,20 @@
 <th:block th:replace="~{fragments/navigation :: header(true, 'equipements')}"></th:block>
 
 <main id="contenu" tabindex="-1" class="ws-page max-w-ws-form">
-    <a th:href="@{/equipements/{id}(id=${equipement.id})}" class="ws-link-inline text-sm">Retour à l’équipement</a>
+    <p th:if="${error}" th:text="${error}" role="alert" class="ws-alert"></p>
+    <a th:href="@{/equipements/{id}(id=${equipement.id})}" class="ws-link-inline text-ws-small">Retour à l’équipement</a>
     <h1 class="ws-page-title">Supprimer cet équipement ?</h1>
-    <section class="ws-panel p-6 sm:p-8" aria-label="Confirmation de suppression">
-        <p class="leading-7 text-ws-muted">
-            Vous allez supprimer <strong class="text-ws-ink" th:text="${equipement.nom}"></strong>.
-            Cette action est définitive. Les réservations qui incluent cet équipement seront annulées et les personnes concernées seront prévenues.
+    <section class="ws-panel grid gap-ws-lg p-ws-lg sm:p-ws-xl" aria-label="Confirmation de suppression">
+        <p th:if="${nombreReservations > 0}" class="ws-alert">
+            <strong th:text="${nombreReservations}"></strong>
+            <span th:text="${nombreReservations == 1 ? 'réservation utilise cet équipement.' : 'réservations utilisent cet équipement.'}"></span>
+            Ces réservations seront annulées et les personnes concernées seront prévenues.
         </p>
-        <form method="post" th:action="@{/equipements/{id}/supprimer(id=${equipement.id})}"
-              class="mt-7 ws-actions">
+        <p class="leading-7 text-ws-muted">
+            Vous allez supprimer <strong class="break-words text-ws-ink" th:text="${equipement.nom}"></strong>.
+            Cette action est définitive.
+        </p>
+        <form method="post" th:action="@{/equipements/{id}/supprimer(id=${equipement.id})}" class="ws-actions">
             <button type="submit" class="ws-pill ws-pill-secondary">Supprimer définitivement</button>
             <a th:href="@{/equipements/{id}(id=${equipement.id})}" class="ws-pill ws-pill-primary">Annuler</a>
         </form>

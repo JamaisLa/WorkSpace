@@ -81,7 +81,6 @@
   --spacing-ws-lg: 1.25rem;
   --spacing-ws-xl: 1.875rem;
   --spacing-ws-xxl: 2.5rem;
-  --spacing-ws-section: 6rem;
   --spacing-ws-target: 2.75rem;
   --spacing-ws-nav: 3.5rem;
   --container-ws-page: 75rem;
@@ -92,7 +91,7 @@
 @layer components {
   .ws-body {
     color-scheme: dark;
-    @apply flex min-h-screen flex-col bg-ws-canvas font-ws-body text-ws-body text-ws-ink
+    @apply flex min-h-dvh flex-col bg-ws-canvas font-ws-body text-ws-body text-ws-ink
       selection:bg-ws-accent selection:text-ws-on-primary;
   }
 
@@ -130,6 +129,12 @@
   .ws-page {
     @apply mx-auto grid w-full min-w-0 max-w-ws-page grid-cols-[minmax(0,1fr)] gap-ws-xl px-ws-lg py-ws-xxl
       ws-tablet:px-ws-xl ws-tablet:py-16;
+  }
+
+  @media (max-height: 42rem) {
+    .ws-page {
+      @apply gap-ws-sm py-ws-sm;
+    }
   }
 
   .ws-page-title {
@@ -345,6 +350,28 @@
   }
 
   .ws-spotlight-art {
-    @apply grid h-44 place-items-center overflow-hidden ws-tablet:h-52;
+    @apply grid h-28 place-items-center overflow-hidden;
+  }
+
+  .ws-home-hero {
+    @apply py-ws-lg;
+  }
+
+  .ws-home-hero h1 {
+    @apply font-ws-display text-ws-page font-ws-display-medium;
+  }
+
+  .ws-home-card-body {
+    @apply p-ws-md;
+  }
+
+  @media (max-height: 42rem) {
+    .ws-home-hero {
+      @apply max-ws-tablet:py-ws-sm;
+    }
+
+    .ws-spotlight-art {
+      @apply max-ws-tablet:hidden;
+    }
   }
 }

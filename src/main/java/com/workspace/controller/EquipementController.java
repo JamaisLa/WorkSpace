@@ -9,6 +9,8 @@ import com.workspace.service.EquipementService;
 import com.workspace.service.SalleService;
 import com.workspace.service.TypeEquipementService;
 import jakarta.validation.Valid;
+import org.springframework.dao.ConcurrencyFailureException;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -162,14 +164,27 @@ public class EquipementController {
     @GetMapping("/{id}/supprimer")
     public String confirmerSuppression(@PathVariable Long id, Model model) {
         model.addAttribute("equipement", equipementService.consulter(id));
+        model.addAttribute("nombreReservations", equipementService.nombreReservations(id));
         return "equipements/delete";
     }
 
     @PostMapping("/{id}/supprimer")
     public String supprimer(@PathVariable Long id, RedirectAttributes redirect) {
-        equipementService.supprimer(id);
-        redirect.addFlashAttribute("success", "L’équipement a été supprimé.");
-        return "redirect:/equipements";
+        try {
+            equipementService.supprimer(id);
+            redirect.addFlashAttribute("success", "L’équipement a été supprimé.");
+            return "redirect:/equipements";
+        } catch (ResponseStatusException exception) {
+            redirect.addFlashAttribute("error", exception.getReason());
+            return "redirect:/equipements";
+        } catch (DataIntegrityViolationException exception) {
+            redirect.addFlashAttribute("error",
+                    "Un lien encore utilisé empêche la suppression. Aucune donnée n’a été supprimée.");
+        } catch (ConcurrencyFailureException exception) {
+            redirect.addFlashAttribute("error",
+                    "Une autre opération est en cours sur cet équipement ou ses réservations. Réessayez.");
+        }
+        return "redirect:/equipements/" + id + "/supprimer";
     }
 
     private void preparerFormulaire(Model model, Long id) {

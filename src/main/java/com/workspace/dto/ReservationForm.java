@@ -4,6 +4,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
+import org.springframework.format.annotation.DateTimeFormat;
 
 import java.time.LocalDateTime;
 import java.util.LinkedHashSet;
@@ -19,9 +20,11 @@ public class ReservationForm {
     private String objet;
 
     @NotNull(message = "Renseignez le début de la réservation.")
+    @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME)
     private LocalDateTime dateDebut;
 
     @NotNull(message = "Renseignez la fin de la réservation.")
+    @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME)
     private LocalDateTime dateFin;
 
     @NotNull(message = "Renseignez le nombre de participants.")

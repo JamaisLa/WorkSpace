@@ -34,7 +34,9 @@
         <div>
             <label class="ws-label" for="telephone">Téléphone</label>
             <input class="ws-field" id="telephone" type="tel" th:field="*{telephone}" th:errorclass="ws-field-invalid"
-                   th:attr="aria-invalid=${#fields.hasErrors('telephone')},aria-describedby=${#fields.hasErrors('telephone') ? 'telephone-error' : null}" autocomplete="tel">
+                   th:attr="aria-invalid=${#fields.hasErrors('telephone')},aria-describedby=${#fields.hasErrors('telephone') ? 'telephone-error' : null}"
+                   autocomplete="tel" maxlength="30" pattern="\+?[0-9]+(?:[ .\-][0-9]+)*"
+                   title="Utilisez des chiffres, éventuellement précédés de + et séparés par des espaces, des points ou des tirets.">
             <p id="telephone-error" class="ws-field-error" th:errors="*{telephone}"></p>
         </div>
         <div>

@@ -2,6 +2,7 @@ package com.workspace.form;
 
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 public class InscriptionForm {
@@ -18,7 +19,9 @@ public class InscriptionForm {
     @Size(max = 254)
     private String email;
 
-    @Size(max = 30)
+    @Size(max = 30, message = "Le téléphone ne peut pas dépasser 30 caractères.")
+    @Pattern(regexp = "(?:\\+?[0-9]+(?:[ .\\-][0-9]+)*)?",
+            message = "Renseignez un numéro de téléphone valide.")
     private String telephone;
 
     @NotBlank

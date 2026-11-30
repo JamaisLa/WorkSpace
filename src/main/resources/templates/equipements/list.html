@@ -47,14 +47,14 @@
                     <th scope="col" role="columnheader">Salle</th>
                     <th scope="col" role="columnheader">État</th>
                     <th scope="col" role="columnheader">Mobilité</th>
-                    <th scope="col" role="columnheader">Détails</th>
+                    <th scope="col" role="columnheader">Actions</th>
                 </tr>
                 </thead>
                 <tbody role="rowgroup">
                 <tr role="row" th:each="equipement : ${equipements}">
                     <th scope="row" role="rowheader">
                         <span th:text="${equipement.nom}"></span>
-                        <span class="block text-xs font-normal text-ws-muted" th:text="${equipement.reference}"></span>
+                        <span class="block text-ws-caption font-normal text-ws-muted" th:text="${equipement.reference}"></span>
                     </th>
                     <td role="cell">
                         <span aria-hidden="true" class="ws-cell-label">Type</span>
@@ -73,8 +73,13 @@
                         <span th:text="${equipement.mobilite.libelle}"></span>
                     </td>
                     <td role="cell">
-                        <span aria-hidden="true" class="ws-cell-label">Détails</span>
-                        <a th:href="@{/equipements/{id}(id=${equipement.id})}" class="ws-link-inline">Consulter</a>
+                        <span aria-hidden="true" class="ws-cell-label">Actions</span>
+                        <div class="flex flex-wrap gap-2">
+                            <a th:href="@{/equipements/{id}(id=${equipement.id})}" class="ws-link-inline">Consulter</a>
+                            <a th:if="${!admin and equipement.mobilite.libelle == 'Mobile' and equipement.etat.libelle != 'En maintenance'}"
+                               th:href="@{/reservations/equipements/nouvelle(equipementId=${equipement.id})}"
+                               class="ws-link-inline">Réserver</a>
+                        </div>
                     </td>
                 </tr>
                 </tbody>
