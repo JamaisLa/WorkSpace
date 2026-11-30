@@ -45,8 +45,9 @@
                 <h2 class="font-ws-display text-ws-card font-ws-display-medium">Salles</h2>
                 <p th:if="${admin}" class="mt-2 text-ws-muted">Ajoutez, modifiez et consultez les salles.</p>
                 <p th:unless="${admin}" class="mt-2 text-ws-muted">Trouvez un espace pour vos réunions et vos ateliers.</p>
-                <a th:if="${loggedIn}" class="ws-pill ws-pill-secondary mt-ws-md bg-ws-raised" th:href="@{/salles}"
-                   th:text="${admin ? 'Gérer les salles' : 'Consulter les salles'}">Consulter les salles</a>
+                <a th:if="${loggedIn}" class="ws-pill ws-pill-secondary mt-ws-md bg-ws-raised"
+                   th:href="@{/salles}"
+                   th:text="${admin ? 'Gérer les salles' : 'Réserver une salle'}">Réserver une salle</a>
             </div>
         </article>
 
@@ -67,8 +68,9 @@
                 <h2 class="font-ws-display text-ws-card font-ws-display-medium">Équipements</h2>
                 <p th:if="${admin}" class="mt-2 text-ws-muted">Gérez l’inventaire et les affectations du matériel.</p>
                 <p th:unless="${admin}" class="mt-2 text-ws-muted">Consultez le matériel pour préparer votre prochaine réunion.</p>
-                <a th:if="${loggedIn}" class="ws-pill ws-pill-secondary mt-ws-md bg-ws-raised" th:href="@{/equipements}"
-                   th:text="${admin ? 'Gérer les équipements' : 'Consulter les équipements'}">Consulter les équipements</a>
+                <a th:if="${loggedIn}" class="ws-pill ws-pill-secondary mt-ws-md bg-ws-raised"
+                   th:href="@{/equipements}"
+                   th:text="${admin ? 'Gérer les équipements' : 'Réserver des équipements'}">Réserver des équipements</a>
             </div>
         </article>
     </div>

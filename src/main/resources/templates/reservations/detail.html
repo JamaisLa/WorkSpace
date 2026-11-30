@@ -25,7 +25,7 @@
             <dt class="text-ws-small text-ws-muted">Fin</dt>
             <dd class="mt-1 font-medium" th:text="${reservation.dateFin}"></dd>
         </div>
-        <div>
+        <div th:if="${reservation.nombreParticipants != null}">
             <dt class="text-ws-small text-ws-muted">Participants</dt>
             <dd class="mt-1 font-medium" th:text="${reservation.nombreParticipants}"></dd>
         </div>

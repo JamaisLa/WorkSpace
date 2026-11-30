@@ -13,10 +13,17 @@
     <div class="ws-page-heading">
         <div>
             <h1 class="ws-page-title">Mes réservations</h1>
-            <p class="mt-3 text-ws-muted">Consultez vos réservations de salles.</p>
+            <p class="mt-3 text-ws-muted" th:text="${equipementsSeuls ? 'Consultez vos réservations de matériel.' : 'Consultez vos réservations de salles.'}"></p>
         </div>
-        <a th:unless="${#lists.isEmpty(reservations)}" th:href="@{/reservations/nouvelle}" class="ws-pill ws-pill-primary">Réserver une salle</a>
     </div>
+    <nav class="flex flex-wrap gap-ws-sm" aria-label="Type de réservations">
+        <a th:href="@{/reservations}"
+           th:class="${equipementsSeuls ? 'ws-pill ws-pill-secondary' : 'ws-pill ws-pill-primary'}"
+           th:attr="aria-current=${equipementsSeuls ? null : 'page'}">Salles</a>
+        <a th:href="@{/reservations(type='equipements')}"
+           th:class="${equipementsSeuls ? 'ws-pill ws-pill-primary' : 'ws-pill ws-pill-secondary'}"
+           th:attr="aria-current=${equipementsSeuls ? 'page' : null}">Équipements</a>
+    </nav>
     <p th:if="${success}" th:text="${success}" role="status" class="ws-status"></p>
     <section class="ws-panel overflow-clip" th:if="${!#lists.isEmpty(reservations)}" aria-label="Liste des réservations">
         <div>
@@ -24,10 +31,10 @@
                 <thead role="rowgroup">
                 <tr role="row">
                     <th scope="col" role="columnheader">Objet</th>
-                    <th scope="col" role="columnheader">Salle</th>
+                    <th th:unless="${equipementsSeuls}" scope="col" role="columnheader">Salle</th>
                     <th scope="col" role="columnheader">Début</th>
                     <th scope="col" role="columnheader">Fin</th>
-                    <th scope="col" role="columnheader">Participants</th>
+                    <th th:unless="${equipementsSeuls}" scope="col" role="columnheader">Participants</th>
                     <th scope="col" role="columnheader">Équipements</th>
                     <th scope="col" role="columnheader">Action</th>
                 </tr>
@@ -35,18 +42,18 @@
                 <tbody role="rowgroup">
                 <th:block th:each="reservation, iterStat : ${reservations}">
                 <tr role="row" th:if="${iterStat.first}">
-                    <th colspan="7" scope="colgroup"
+                    <th th:attr="colspan=${equipementsSeuls ? 5 : 7}" scope="colgroup"
                         th:text="${reservation.historique ? 'Historique' : 'À venir'}">À venir</th>
                 </tr>
                 <tr role="row" th:if="${reservation.historique and !iterStat.first and !reservations[iterStat.index - 1].historique}">
-                    <th colspan="7" scope="colgroup">Historique</th>
+                    <th th:attr="colspan=${equipementsSeuls ? 5 : 7}" scope="colgroup">Historique</th>
                 </tr>
                 <tr role="row">
                     <th scope="row" role="rowheader">
                         <a class="ws-link-inline" th:href="@{/reservations/{id}(id=${reservation.id})}"
                            th:text="${reservation.objet}"></a>
                     </th>
-                    <td role="cell">
+                    <td th:unless="${equipementsSeuls}" role="cell">
                         <span aria-hidden="true" class="ws-cell-label">Salle</span>
                         <span th:text="${reservation.salle}"></span>
                     </td>
@@ -58,9 +65,9 @@
                         <span aria-hidden="true" class="ws-cell-label">Fin</span>
                         <span th:text="${reservation.dateFin}"></span>
                     </td>
-                    <td role="cell">
+                    <td th:unless="${equipementsSeuls}" role="cell">
                         <span aria-hidden="true" class="ws-cell-label">Participants</span>
-                        <span th:text="${reservation.nombreParticipants}"></span>
+                        <span th:text="${reservation.nombreParticipants == null ? '—' : reservation.nombreParticipants}"></span>
                     </td>
                     <td role="cell">
                         <span aria-hidden="true" class="ws-cell-label">Équipements</span>
@@ -82,8 +89,7 @@
     </section>
     <section th:if="${#lists.isEmpty(reservations)}" class="ws-panel grid justify-items-center gap-3 p-8 text-center">
         <h2 class="ws-section-title text-ws-ink">Aucune réservation pour le moment</h2>
-        <p class="text-ws-muted">Créez une réservation pour choisir une salle et son créneau.</p>
-        <a th:href="@{/reservations/nouvelle}" class="ws-pill ws-pill-primary mt-2">Réserver une salle</a>
+        <p class="text-ws-muted" th:text="${equipementsSeuls ? 'Vos réservations d’équipements apparaîtront ici.' : 'Vos réservations de salles apparaîtront ici.'}"></p>
     </section>
 </main>
 
