@@ -9,7 +9,7 @@
 <body class="ws-body">
 <th:block th:replace="~{fragments/navigation :: header(${loggedIn}, 'accueil')}"></th:block>
 
-<main id="contenu" tabindex="-1" class="ws-container">
+<main id="contenu" tabindex="-1" class="ws-container pb-ws-lg">
     <section aria-labelledby="titre" class="flex flex-col items-center py-16 text-center ws-tablet:py-ws-section">
         <h1 th:unless="${admin}" id="titre" class="font-ws-display text-ws-hero font-ws-display-medium ws-tablet:text-ws-hero-wide">Vos espaces.<br>Vos réservations.</h1>
         <h1 th:if="${admin}" id="titre" class="font-ws-display text-ws-hero font-ws-display-medium ws-tablet:text-ws-hero-wide">Administration des espaces</h1>
