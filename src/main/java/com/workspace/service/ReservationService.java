@@ -70,12 +70,17 @@ public class ReservationService {
     }
 
     public List<DisponibiliteSalle> disponibilites(LocalDate date) {
+        return disponibilites(date, null);
+    }
+
+    public List<DisponibiliteSalle> disponibilites(LocalDate date, Long reservationIgnoreeId) {
         LocalDateTime debutJournee = date.atStartOfDay();
         LocalDateTime finJournee = date.plusDays(1).atStartOfDay();
         Map<Long, List<Reservation>> reservationsParSalle = reservationRepository
                 .findAllByDateDebutLessThanAndDateFinGreaterThanOrderByDateDebutAsc(finJournee, debutJournee)
                 .stream()
                 .filter(reservation -> reservation.getSalle() != null)
+                .filter(reservation -> !reservation.getId().equals(reservationIgnoreeId))
                 .collect(Collectors.groupingBy(reservation -> reservation.getSalle().getId()));
 
         return salleRepository.findByNomContainingIgnoreCaseAndCapaciteGreaterThanEqualOrderByNomAsc("", 0)

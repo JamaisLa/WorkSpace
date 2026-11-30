@@ -44,7 +44,7 @@
             </div>
             <div class="flex flex-wrap items-center gap-ws-sm">
                 <button type="submit" class="ws-pill ws-pill-secondary">Rechercher</button>
-                <a th:if="${!#strings.isEmpty(q) or capaciteMin > 0}" th:href="@{/salles}" class="ws-link-inline text-sm">Effacer</a>
+                <a th:if="${!#strings.isEmpty(q) or capaciteMin > 0}" th:href="@{/salles}" class="ws-link-inline text-ws-small">Effacer</a>
             </div>
         </form>
         <div th:if="${!salles.isEmpty()}">

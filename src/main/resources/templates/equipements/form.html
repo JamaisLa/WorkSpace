@@ -10,11 +10,11 @@
 <th:block th:replace="~{fragments/navigation :: header(true, 'equipements')}"></th:block>
 
 <main id="contenu" tabindex="-1" class="ws-page max-w-ws-form">
-    <a th:href="${modification} ? @{/equipements/{id}(id=${equipementId})} : @{/equipements}" class="ws-link-inline text-sm">Retour</a>
+    <a th:href="${modification} ? @{/equipements/{id}(id=${equipementId})} : @{/equipements}" class="ws-link-inline text-ws-small">Retour</a>
     <h1 class="ws-page-title" th:text="${modification ? 'Modifier l’équipement' : 'Ajouter un équipement'}"></h1>
     <form method="post"
           th:action="${modification} ? @{/equipements/{id}(id=${equipementId})} : @{/equipements}"
-          th:object="${equipementForm}" class="ws-panel grid gap-5 p-6 sm:p-8">
+          th:object="${equipementForm}" class="ws-panel grid gap-ws-lg p-ws-lg sm:p-ws-xl">
         <div th:if="${#fields.hasGlobalErrors()}" role="alert" class="ws-alert">
             <p th:each="error : ${#fields.globalErrors()}" th:text="${error}"></p>
         </div>

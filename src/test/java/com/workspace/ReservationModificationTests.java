@@ -1,6 +1,7 @@
 package com.workspace;
 
 import com.workspace.dto.ReservationForm;
+import com.workspace.dto.DisponibiliteHeure;
 import com.workspace.model.Employe;
 import com.workspace.model.Equipement;
 import com.workspace.model.MobiliteEquipement;
@@ -14,6 +15,8 @@ import com.workspace.repository.ReservationRepository;
 import com.workspace.repository.SalleRepository;
 import com.workspace.repository.TypeEquipementRepository;
 import com.workspace.service.ReservationService;
+import com.workspace.service.EquipementService;
+import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -42,6 +45,39 @@ class ReservationModificationTests {
     private EquipementRepository equipements;
     @Autowired
     private TypeEquipementRepository types;
+    @Autowired
+    private EquipementService equipementService;
+    @Autowired
+    private EntityManager entityManager;
+
+    @Test
+    void supprimerUnEquipementConserveLesReservationsQuiOntEncoreUneSalleOuDuMateriel() {
+        Employe proprietaire = employe("camille");
+        Salle salle = salles.save(new Salle("Salle A", 8, "Étage 1"));
+        Equipement supprime = equipement("CAM-01");
+        Equipement conserve = equipements.save(new Equipement("Caméra de secours", "CAM-02",
+                MobiliteEquipement.MOBILE, supprime.getTypeEquipement(), null));
+        LocalDateTime debut = service.maintenant().plusDays(1);
+        Long reservationSalle = creerReservation(salle, proprietaire, debut,
+                debut.plusHours(1), 2, Set.of(supprime));
+        Long reservationMateriel = creerReservation(null, proprietaire, debut.plusHours(1),
+                debut.plusHours(2), 1, Set.of(supprime, conserve));
+        Long reservationVide = creerReservation(null, proprietaire, debut.minusDays(3),
+                debut.minusDays(2), 1, Set.of(supprime));
+
+        equipementService.supprimer(supprime.getId());
+        equipements.flush();
+        entityManager.clear();
+
+        assertThat(equipements.findById(supprime.getId())).isEmpty();
+        assertThat(equipements.findById(conserve.getId())).isPresent();
+        Reservation salleConservee = reservations.findById(reservationSalle).orElseThrow();
+        assertThat(salleConservee.getSalle().getId()).isEqualTo(salle.getId());
+        assertThat(salleConservee.getEquipements()).isEmpty();
+        assertThat(reservations.findById(reservationMateriel).orElseThrow().getEquipements())
+                .extracting(Equipement::getId).containsExactly(conserve.getId());
+        assertThat(reservations.findById(reservationVide)).isEmpty();
+    }
 
     @Test
     void modifieSaReservationEtIgnoreSesPropresConflits() {
@@ -103,6 +139,13 @@ class ReservationModificationTests {
         LocalDateTime debut = LocalDateTime.of(2027, 3, 1, 10, 0);
         Long id = creerReservation(salle, proprietaire, debut, debut.plusHours(1), 2, Set.of());
         creerReservation(salle, autre, debut.plusHours(1), debut.plusHours(2), 2, Set.of());
+
+        var disponibilitesCreation = service.disponibilites(debut.toLocalDate()).getFirst().heures();
+        var disponibilitesModification = service.disponibilites(debut.toLocalDate(), id).getFirst().heures();
+        assertThat(disponibilitesCreation.subList(10, 12))
+                .extracting(DisponibiliteHeure::disponible).containsExactly(false, false);
+        assertThat(disponibilitesModification.subList(10, 12))
+                .extracting(DisponibiliteHeure::disponible).containsExactly(true, false);
 
         assertThatThrownBy(() -> service.modifier(id,
                 formulaire(salle, debut.plusMinutes(30), debut.plusHours(2), 3, Set.of()), "camille"))

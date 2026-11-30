@@ -9,7 +9,7 @@
 <body class="ws-body">
 <th:block th:replace="~{fragments/navigation :: header(${loggedIn}, 'accueil')}"></th:block>
 
-<main id="contenu" tabindex="-1" class="ws-container pb-ws-lg" th:classappend="${loggedIn} ? 'ws-home-signed-in' : ''">
+<main id="contenu" tabindex="-1" class="ws-container pb-ws-lg">
     <section aria-labelledby="titre" class="ws-home-hero flex flex-col items-center text-center">
         <h1 th:unless="${admin}" id="titre">Vos espaces.<br>Vos réservations.</h1>
         <h1 th:if="${admin}" id="titre">Administration des espaces</h1>

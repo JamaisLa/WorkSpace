@@ -10,7 +10,7 @@
 <th:block th:replace="~{fragments/navigation :: header(true, 'equipements')}"></th:block>
 
 <main id="contenu" tabindex="-1" class="ws-page">
-    <a th:href="@{/equipements}" class="ws-link-inline text-sm">Retour aux équipements</a>
+    <a th:href="@{/equipements}" class="ws-link-inline text-ws-small">Retour aux équipements</a>
     <p th:if="${success}" th:text="${success}" role="status" class="ws-status"></p>
     <p th:if="${error}" th:text="${error}" role="alert" class="ws-alert"></p>
     <div class="ws-page-heading">
@@ -23,13 +23,13 @@
             <a th:href="@{/equipements/{id}/supprimer(id=${equipement.id})}" class="ws-pill ws-pill-secondary">Supprimer</a>
         </div>
     </div>
-    <section class="ws-panel grid gap-5 p-6 sm:grid-cols-2 sm:p-8" aria-label="Informations de l’équipement">
-        <div><p class="text-sm text-ws-muted">Type</p><p class="mt-1 font-semibold" th:text="${equipement.typeEquipementNom}"></p></div>
-        <div><p class="text-sm text-ws-muted">Installation</p><p class="mt-1 font-semibold" th:text="${equipement.mobilite.libelle}"></p></div>
-        <div><p class="text-sm text-ws-muted">État</p><p class="mt-1 font-semibold" th:text="${equipement.etat.libelle}"></p></div>
-        <div><p class="text-sm text-ws-muted">Salle</p><p class="mt-1 font-semibold" th:text="${equipement.salleNom == null ? 'Non affecté' : equipement.salleNom}"></p></div>
+    <section class="ws-panel grid gap-ws-lg p-ws-lg sm:grid-cols-2 sm:p-ws-xl" aria-label="Informations de l’équipement">
+        <div><p class="text-ws-small text-ws-muted">Type</p><p class="mt-1 font-semibold" th:text="${equipement.typeEquipementNom}"></p></div>
+        <div><p class="text-ws-small text-ws-muted">Installation</p><p class="mt-1 font-semibold" th:text="${equipement.mobilite.libelle}"></p></div>
+        <div><p class="text-ws-small text-ws-muted">État</p><p class="mt-1 font-semibold" th:text="${equipement.etat.libelle}"></p></div>
+        <div><p class="text-ws-small text-ws-muted">Salle</p><p class="mt-1 font-semibold" th:text="${equipement.salleNom == null ? 'Non affecté' : equipement.salleNom}"></p></div>
     </section>
-    <section th:if="${admin}" class="ws-panel grid gap-5 p-6 sm:p-8" aria-label="Actions sur l’équipement">
+    <section th:if="${admin}" class="ws-panel grid gap-ws-lg p-ws-lg sm:p-ws-xl" aria-label="Actions sur l’équipement">
         <h2 class="ws-section-title">Affectation et maintenance</h2>
         <form th:if="${equipement.mobilite.name() == 'MOBILE' and equipement.etat.name() != 'MAINTENANCE'}"
               method="post" th:action="@{/equipements/{id}/affecter(id=${equipement.id})}" th:object="${affectationForm}"

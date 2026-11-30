@@ -12,7 +12,7 @@
 <main id="contenu" tabindex="-1" class="ws-page max-w-ws-form">
     <p th:if="${success}" th:text="${success}" role="status" class="ws-status"></p>
     <p th:if="${error}" th:text="${error}" role="alert" class="ws-alert"></p>
-    <a th:href="@{/salles/{id}(id=${salle.id})}" class="ws-link-inline text-sm">Retour à la salle</a>
+    <a th:href="@{/salles/{id}(id=${salle.id})}" class="ws-link-inline text-ws-small">Retour à la salle</a>
     <h1 class="ws-page-title">Supprimer cette salle ?</h1>
     <section class="ws-panel p-6 sm:p-8" aria-label="Confirmation de suppression">
         <p th:if="${nombreReservations > 0}" class="ws-alert">

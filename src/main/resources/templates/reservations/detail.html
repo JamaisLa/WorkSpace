@@ -10,7 +10,7 @@
 <th:block th:replace="~{fragments/navigation :: header(true, 'reservations')}"></th:block>
 
 <main id="contenu" tabindex="-1" class="ws-page">
-    <a th:href="@{/reservations}" class="ws-link-inline text-sm">Retour à mes réservations</a>
+    <a th:href="@{/reservations}" class="ws-link-inline text-ws-small">Retour à mes réservations</a>
     <h1 class="ws-page-title" th:text="${reservation.objet}"></h1>
     <dl class="ws-panel grid gap-ws-lg p-ws-lg sm:grid-cols-2 sm:p-ws-xl">
         <div>
@@ -35,7 +35,7 @@
         </div>
     </dl>
     <div class="ws-actions">
-        <a th:if="${reservation.modifiable and !reservation.historique}" th:href="@{/reservations/{id}/modifier(id=${reservation.id})}"
+        <a th:if="${reservation.modifiable and !reservation.historique}" th:href="@{/reservations/disponibilites(reservationId=${reservation.id})}"
            class="ws-pill ws-pill-primary">Modifier la réservation</a>
         <a th:if="${!reservation.historique}" th:href="@{/reservations/{id}/annuler(id=${reservation.id})}"
            class="ws-pill ws-pill-secondary">Annuler la réservation</a>

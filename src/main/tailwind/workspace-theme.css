@@ -81,7 +81,6 @@
   --spacing-ws-lg: 1.25rem;
   --spacing-ws-xl: 1.875rem;
   --spacing-ws-xxl: 2.5rem;
-  --spacing-ws-section: 6rem;
   --spacing-ws-target: 2.75rem;
   --spacing-ws-nav: 3.5rem;
   --container-ws-page: 75rem;
@@ -130,6 +129,12 @@
   .ws-page {
     @apply mx-auto grid w-full min-w-0 max-w-ws-page grid-cols-[minmax(0,1fr)] gap-ws-xl px-ws-lg py-ws-xxl
       ws-tablet:px-ws-xl ws-tablet:py-16;
+  }
+
+  @media (max-height: 42rem) {
+    .ws-page {
+      @apply gap-ws-sm py-ws-sm;
+    }
   }
 
   .ws-page-title {
@@ -345,34 +350,28 @@
   }
 
   .ws-spotlight-art {
-    @apply grid h-44 place-items-center overflow-hidden ws-tablet:h-52;
+    @apply grid h-28 place-items-center overflow-hidden;
   }
 
   .ws-home-hero {
-    @apply py-16 ws-tablet:py-ws-section;
-  }
-
-  .ws-home-hero h1 {
-    @apply font-ws-display text-ws-hero font-ws-display-medium ws-tablet:text-ws-hero-wide;
-  }
-
-  .ws-home-card-body {
-    @apply p-ws-xl;
-  }
-
-  .ws-home-signed-in .ws-home-hero {
     @apply py-ws-lg;
   }
 
-  .ws-home-signed-in .ws-home-hero h1 {
-    @apply text-ws-page;
+  .ws-home-hero h1 {
+    @apply font-ws-display text-ws-page font-ws-display-medium;
   }
 
-  .ws-home-signed-in .ws-spotlight-art {
-    @apply h-28;
-  }
-
-  .ws-home-signed-in .ws-home-card-body {
+  .ws-home-card-body {
     @apply p-ws-md;
+  }
+
+  @media (max-height: 42rem) {
+    .ws-home-hero {
+      @apply max-ws-tablet:py-ws-sm;
+    }
+
+    .ws-spotlight-art {
+      @apply max-ws-tablet:hidden;
+    }
   }
 }

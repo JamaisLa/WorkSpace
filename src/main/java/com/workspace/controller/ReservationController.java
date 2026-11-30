@@ -7,6 +7,7 @@ import com.workspace.service.ReservationService;
 import com.workspace.service.SalleService;
 import jakarta.validation.Valid;
 import org.springframework.stereotype.Controller;
+import org.springframework.http.HttpStatus;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.WebDataBinder;
@@ -72,12 +73,27 @@ public class ReservationController {
     }
 
     @GetMapping("/{id:[0-9]+}/modifier")
-    public String modifier(@PathVariable Long id, Authentication authentication, Model model) {
-        model.addAttribute("reservationForm", reservationService.preparerModification(id, authentication.getName()));
-        model.addAttribute("modification", true);
-        model.addAttribute("reservationId", id);
-        model.addAttribute("creneauChoisi", false);
-        preparerFormulaire(model, reservationService.aujourdHui());
+    public String modifier(@PathVariable Long id,
+                           @RequestParam(required = false) Long salleId,
+                           @RequestParam(required = false)
+                           @DateTimeFormat(pattern = "yyyy-MM-dd'T'HH:mm") LocalDateTime dateDebut,
+                           @RequestParam(required = false)
+                           @DateTimeFormat(pattern = "yyyy-MM-dd'T'HH:mm") LocalDateTime dateFin,
+                           Authentication authentication, Model model) {
+        ReservationForm form = reservationService.preparerModification(id, authentication.getName());
+        if (salleId != null || dateDebut != null || dateFin != null) {
+            if (salleId == null || dateDebut == null || dateFin == null || !dateFin.isAfter(dateDebut)) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Sélectionnez un créneau complet.");
+            }
+            form.setSalleId(salleId);
+            form.setDateDebut(dateDebut);
+            form.setDateFin(dateFin);
+        }
+        model.addAttribute("reservationForm", form);
+        preparerFormulaireModification(model, id, form);
+        if (Boolean.FALSE.equals(model.getAttribute("creneauChoisi"))) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Salle introuvable.");
+        }
         return "reservations/form";
     }
 
@@ -160,9 +176,16 @@ public class ReservationController {
     public String disponibilites(
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
             @RequestParam(required = false) Long salleId,
+            @RequestParam(required = false) Long reservationId,
+            Authentication authentication,
             Model model) {
+        ReservationForm modification = reservationId == null ? null
+                : reservationService.preparerModification(reservationId, authentication.getName());
         LocalDate aujourdHui = reservationService.aujourdHui();
         LocalDate dateAffichee = date == null ? aujourdHui : date;
+        if (date == null && modification != null) {
+            dateAffichee = modification.getDateDebut().toLocalDate();
+        }
         if (dateAffichee.isBefore(aujourdHui)) {
             dateAffichee = aujourdHui;
             model.addAttribute("error", "Choisissez aujourd’hui ou une date future.");
@@ -173,7 +196,7 @@ public class ReservationController {
         model.addAttribute("dateMinimum", aujourdHui);
         model.addAttribute("datePrecedente", dateAffichee.minusDays(1));
         model.addAttribute("dateSuivante", dateAffichee.plusDays(1));
-        var salles = reservationService.disponibilites(dateAffichee);
+        var salles = reservationService.disponibilites(dateAffichee, reservationId);
         if (salleId != null) {
             Long salleIdRecherche = salleId;
             var salleSelectionnee = salles.stream()
@@ -187,6 +210,7 @@ public class ReservationController {
             }
         }
         model.addAttribute("salleId", salleId);
+        model.addAttribute("reservationId", reservationId);
         model.addAttribute("salles", salles);
         return "reservations/disponibilites";
     }
@@ -243,13 +267,18 @@ public class ReservationController {
                 erreurs.reject("reservation.invalid", exception.getReason());
             }
         }
-        LocalDate dateRetour = reservationForm.getDateDebut() == null
-                ? reservationService.aujourdHui() : reservationForm.getDateDebut().toLocalDate();
+        reservationService.preparerModification(id, authentication.getName());
+        preparerFormulaireModification(model, id, reservationForm);
+        return "reservations/form";
+    }
+
+    private void preparerFormulaireModification(Model model, Long id, ReservationForm form) {
+        LocalDate dateRetour = form.getDateDebut() == null
+                ? reservationService.aujourdHui() : form.getDateDebut().toLocalDate();
         preparerFormulaire(model, dateRetour);
         model.addAttribute("modification", true);
         model.addAttribute("reservationId", id);
-        model.addAttribute("creneauChoisi", false);
-        return "reservations/form";
+        preparerCreneauChoisi(model, form.getSalleId(), form.getDateDebut(), form.getDateFin());
     }
 
     private void preparerFormulaire(Model model, LocalDate dateRetour) {

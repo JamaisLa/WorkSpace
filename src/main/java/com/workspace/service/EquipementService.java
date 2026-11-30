@@ -6,9 +6,11 @@ import com.workspace.dto.EquipementResume;
 import com.workspace.model.Equipement;
 import com.workspace.model.EtatEquipement;
 import com.workspace.model.MobiliteEquipement;
+import com.workspace.model.Reservation;
 import com.workspace.model.Salle;
 import com.workspace.model.TypeEquipement;
 import com.workspace.repository.EquipementRepository;
+import com.workspace.repository.ReservationRepository;
 import com.workspace.repository.SalleRepository;
 import com.workspace.repository.TypeEquipementRepository;
 import jakarta.validation.Valid;
@@ -28,13 +30,16 @@ public class EquipementService {
     private final EquipementRepository equipementRepository;
     private final TypeEquipementRepository typeEquipementRepository;
     private final SalleRepository salleRepository;
+    private final ReservationRepository reservationRepository;
 
     public EquipementService(EquipementRepository equipementRepository,
                              TypeEquipementRepository typeEquipementRepository,
-                             SalleRepository salleRepository) {
+                             SalleRepository salleRepository,
+                             ReservationRepository reservationRepository) {
         this.equipementRepository = equipementRepository;
         this.typeEquipementRepository = typeEquipementRepository;
         this.salleRepository = salleRepository;
+        this.reservationRepository = reservationRepository;
     }
 
     public List<EquipementResume> rechercher(String recherche, EtatEquipement etat) {
@@ -134,8 +139,20 @@ public class EquipementService {
 
     @Transactional
     public void supprimer(Long id) {
-        Equipement equipement = trouver(id);
+        Equipement equipement = equipementRepository.findForReservationById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Équipement introuvable"));
+        for (Reservation reservation : reservationRepository.trouverLieesPourSuppressionEquipement(id)) {
+            reservation.getEquipements().removeIf(element -> element.getId().equals(id));
+            if (reservation.getSalle() == null && reservation.getEquipements().isEmpty()) {
+                reservationRepository.delete(reservation);
+            }
+        }
+        reservationRepository.flush();
         equipementRepository.delete(equipement);
+    }
+
+    public long nombreReservations(Long id) {
+        return reservationRepository.countByEquipements_Id(id);
     }
 
     private void verifierReferenceDisponible(String reference, Long id) {

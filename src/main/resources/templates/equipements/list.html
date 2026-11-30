@@ -54,7 +54,7 @@
                 <tr role="row" th:each="equipement : ${equipements}">
                     <th scope="row" role="rowheader">
                         <span th:text="${equipement.nom}"></span>
-                        <span class="block text-xs font-normal text-ws-muted" th:text="${equipement.reference}"></span>
+                        <span class="block text-ws-caption font-normal text-ws-muted" th:text="${equipement.reference}"></span>
                     </th>
                     <td role="cell">
                         <span aria-hidden="true" class="ws-cell-label">Type</span>

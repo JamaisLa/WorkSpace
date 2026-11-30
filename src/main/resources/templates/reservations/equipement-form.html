@@ -10,12 +10,12 @@
 <th:block th:replace="~{fragments/navigation :: header(true, 'reservations')}"></th:block>
 
 <main id="contenu" tabindex="-1" class="ws-page max-w-ws-form">
-    <a th:href="@{/reservations}" class="ws-link-inline text-sm">← Retour à mes réservations</a>
+    <a th:href="@{/reservations}" class="ws-link-inline text-ws-small">← Retour à mes réservations</a>
     <h1 class="ws-page-title">Réserver des équipements</h1>
     <p class="mb-ws-lg text-ws-muted">Réservez du matériel mobile sans réserver de salle.</p>
 
     <form method="post" th:action="@{/reservations/equipements}"
-          th:object="${reservationEquipementForm}" class="ws-panel grid gap-5 p-6 sm:p-8">
+          th:object="${reservationEquipementForm}" class="ws-panel grid gap-ws-lg p-ws-lg sm:p-ws-xl">
         <div th:if="${#fields.hasGlobalErrors()}" role="alert" class="ws-alert">
             <p th:each="error : ${#fields.globalErrors()}" th:text="${error}"></p>
         </div>
@@ -41,14 +41,14 @@
         </div>
         <fieldset class="grid gap-3">
             <legend class="ws-label">Équipements mobiles à réserver</legend>
-            <p class="text-sm text-ws-muted">Seuls les équipements mobiles hors maintenance sont proposés. Leur disponibilité sera vérifiée pour ce créneau.</p>
-            <p th:if="${#lists.isEmpty(equipements)}" class="text-sm text-ws-muted">Aucun équipement réservable pour le moment.</p>
+            <p class="text-ws-small text-ws-muted">Seuls les équipements mobiles hors maintenance sont proposés. Leur disponibilité sera vérifiée pour ce créneau.</p>
+            <p th:if="${#lists.isEmpty(equipements)}" class="text-ws-small text-ws-muted">Aucun équipement réservable pour le moment.</p>
             <label th:each="equipement : ${equipements}"
-                   class="flex items-center gap-3 rounded-lg border border-ws-line px-4 py-3 hover:bg-ws-raised">
+                   class="flex items-center gap-3 rounded-ws-control border border-ws-line px-4 py-3 hover:bg-ws-raised">
                 <input type="checkbox" th:field="*{equipementIds}" th:value="${equipement.id}"
                        class="size-4 accent-ws-accent focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ws-accent">
                 <span class="font-medium" th:text="${equipement.nom}"></span>
-                <span class="text-sm text-ws-muted" th:text="${equipement.reference}"></span>
+                <span class="text-ws-small text-ws-muted" th:text="${equipement.reference}"></span>
             </label>
             <p th:errors="*{equipementIds}" class="ws-field-error"></p>
         </fieldset>
