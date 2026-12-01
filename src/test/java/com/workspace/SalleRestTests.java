@@ -1,8 +1,13 @@
 package com.workspace;
 
 import com.workspace.model.Employe;
+import com.workspace.model.Reservation;
 import com.workspace.model.RoleEmploye;
+import com.workspace.model.Salle;
 import com.workspace.repository.EmployeRepository;
+import com.workspace.repository.ReservationRepository;
+import com.workspace.repository.SalleRepository;
+import com.workspace.service.ReservationService;
 import jakarta.servlet.Filter;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -19,6 +24,7 @@ import org.springframework.web.context.WebApplicationContext;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
+import java.util.Set;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -40,6 +46,12 @@ class SalleRestTests {
     private Filter securite;
     @Autowired
     private EmployeRepository employes;
+    @Autowired
+    private SalleRepository salles;
+    @Autowired
+    private ReservationRepository reservations;
+    @Autowired
+    private ReservationService horaire;
     @Autowired
     private PasswordEncoder motsDePasse;
 
@@ -90,6 +102,28 @@ class SalleRestTests {
                         .contentType(MediaType.APPLICATION_JSON).content("{}"))
                 .andExpect(status().isBadRequest());
         mvc.perform(get("/salles")).andExpect(status().is3xxRedirection());
+    }
+
+    @Test
+    void refuseUneCapaciteInferieureAuxReservationsFutures() throws Exception {
+        Salle salle = salles.save(new Salle("Atlas REST", 12, "Bâtiment A"));
+        Employe employe = employes.findByIdentifiantConnexionIgnoreCase("api@example.invalid").orElseThrow();
+        var debut = horaire.maintenant().plusDays(1);
+        reservations.saveAndFlush(new Reservation(salle, employe, debut, debut.plusHours(1), "Réunion", 10, Set.of()));
+        String url = SALLES + "/" + salle.getId();
+
+        mvc.perform(put(url).header(HttpHeaders.AUTHORIZATION, EMPLOYE)
+                        .contentType(MediaType.APPLICATION_JSON).content(SALLE_JSON))
+                .andExpect(status().isForbidden());
+        mvc.perform(put(url).header(HttpHeaders.AUTHORIZATION, ADMIN)
+                        .contentType(MediaType.APPLICATION_JSON).content(SALLE_JSON))
+                .andExpect(status().isConflict());
+        mvc.perform(get(url).header(HttpHeaders.AUTHORIZATION, ADMIN))
+                .andExpect(jsonPath("$.capacite").value(12));
+        mvc.perform(put(url).header(HttpHeaders.AUTHORIZATION, ADMIN)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(SALLE_JSON.replace("\"capacite\":6", "\"capacite\":10")))
+                .andExpect(status().isNoContent());
     }
 
     private static String basic(String identifiant, String motDePasse) {

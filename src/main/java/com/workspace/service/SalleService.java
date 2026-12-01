@@ -32,15 +32,17 @@ public class SalleService {
     private final EquipementRepository equipementRepository;
     private final NotificationReservationService notificationsReservation;
     private final JournalRetoursService journalRetours;
+    private final ReservationService horaire;
 
     public SalleService(SalleRepository salleRepository, ReservationRepository reservationRepository,
                         EquipementRepository equipementRepository, NotificationReservationService notificationsReservation,
-                        JournalRetoursService journalRetours) {
+                        JournalRetoursService journalRetours, ReservationService horaire) {
         this.salleRepository = salleRepository;
         this.reservationRepository = reservationRepository;
         this.equipementRepository = equipementRepository;
         this.notificationsReservation = notificationsReservation;
         this.journalRetours = journalRetours;
+        this.horaire = horaire;
     }
 
     public List<SalleResume> rechercher(String recherche, int capaciteMin) {
@@ -79,7 +81,14 @@ public class SalleService {
 
     @Transactional
     public void modifier(Long id, @NotNull @Valid SalleForm form) {
-        Salle salle = trouver(id);
+        Salle salle = salleRepository.findForReservationById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Salle introuvable"));
+        if (form.getCapacite() < salle.getCapacite()
+                && reservationRepository.existsBySalle_IdAndDateFinAfterAndNombreParticipantsGreaterThan(
+                        id, horaire.maintenant(), form.getCapacite())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Cette capacité est insuffisante pour au moins une réservation en cours ou à venir.");
+        }
         salle.setNom(form.getNom());
         salle.setCapacite(form.getCapacite());
         salle.setLocalisation(form.getLocalisation());

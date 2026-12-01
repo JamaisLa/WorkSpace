@@ -4,12 +4,15 @@ import com.workspace.model.Employe;
 import com.workspace.model.NotificationReservation;
 import com.workspace.model.Reservation;
 import com.workspace.repository.NotificationReservationRepository;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
@@ -18,9 +21,12 @@ import java.util.Set;
 @Transactional(readOnly = true)
 public class NotificationReservationService {
     private final NotificationReservationRepository notifications;
+    private final ZoneId zoneId;
 
-    public NotificationReservationService(NotificationReservationRepository notifications) {
+    public NotificationReservationService(NotificationReservationRepository notifications,
+                                          @Value("${workspace.time-zone:Europe/Paris}") String fuseauHoraire) {
         this.notifications = notifications;
+        this.zoneId = ZoneId.of(fuseauHoraire);
     }
 
     @Transactional(propagation = Propagation.MANDATORY)
@@ -33,6 +39,9 @@ public class NotificationReservationService {
 
     @Transactional(propagation = Propagation.MANDATORY)
     public void notifierSuppressionRessource(Reservation reservation, String message) {
+        if (!reservation.getDateDebut().isAfter(LocalDateTime.now(zoneId))) {
+            return;
+        }
         Set<Employe> destinataires = new LinkedHashSet<>(reservation.getInvites());
         destinataires.add(reservation.getEmploye());
         enregistrer(reservation, destinataires, message, false);

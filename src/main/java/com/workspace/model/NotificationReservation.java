@@ -35,7 +35,7 @@ public class NotificationReservation {
     @Column(nullable = false)
     private boolean lue;
 
-    // Null represents cancellations stored before modification notifications were added.
+    // Une valeur nulle correspond à une annulation enregistrée avant l’ajout des notifications de modification.
     private Boolean modification;
 
     protected NotificationReservation() {

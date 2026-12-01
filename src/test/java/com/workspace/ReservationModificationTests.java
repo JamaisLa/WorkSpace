@@ -55,7 +55,7 @@ class ReservationModificationTests {
     private NotificationReservationService notificationsAnnulation;
 
     @Test
-    void supprimerUnEquipementAnnuleToutesSesReservationsEtPrevientLeProprietaire() {
+    void supprimerUnEquipementPrevientSeulementLesProprietairesDesReservationsFutures() {
         Employe proprietaire = employe("camille");
         Salle salle = salles.save(new Salle("Salle A", 8, "Étage 1"));
         Equipement supprime = equipement("CAM-01");
@@ -83,8 +83,10 @@ class ReservationModificationTests {
         assertThat(reservations.findById(reservationSalle)).isEmpty();
         assertThat(reservations.findById(reservationMateriel)).isEmpty();
         assertThat(reservations.findById(reservationVide)).isEmpty();
-        assertThat(notificationsAnnulation.lister("camille")).hasSize(2)
-                .allSatisfy(notification -> assertThat(notification.getMessage()).contains("CAM-01"));
+        assertThat(notificationsAnnulation.lister("camille")).singleElement().satisfies(notification -> {
+            assertThat(notification.getDebut()).isEqualTo(debut);
+            assertThat(notification.getMessage()).contains("CAM-01");
+        });
         assertThat(notificationsAnnulation.lister("lou")).singleElement().satisfies(notification -> {
             assertThat(notification.getObjet()).isEqualTo("Tournage");
             assertThat(notification.getMessage()).contains("Caméra mobile", "CAM-01", "annulée");

@@ -55,6 +55,9 @@ public interface ReservationRepository extends JpaRepository<Reservation, Long> 
 
     long countBySalle_Id(Long salleId);
 
+    boolean existsBySalle_IdAndDateFinAfterAndNombreParticipantsGreaterThan(
+            Long salleId, LocalDateTime instant, int capacite);
+
     long countByEquipements_Id(Long equipementId);
 
     @Query("select count(distinct reservation.salle.id) from Reservation reservation "

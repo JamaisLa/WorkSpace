@@ -329,7 +329,7 @@ public class ReservationService {
 
         Set<Equipement> equipements = new LinkedHashSet<>();
 
-        // Acquérir les verrous dans le même ordre pour toutes les réservations.
+        // Verrouiller les équipements par identifiant croissant pour les demandes portant sur plusieurs équipements.
         for (Long id : ids.stream().sorted().toList()) {
             Equipement equipement = equipementRepository.findForReservationById(id)
                     .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,

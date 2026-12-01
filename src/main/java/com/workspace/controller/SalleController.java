@@ -5,6 +5,7 @@ import com.workspace.service.ReservationService;
 import com.workspace.service.SalleService;
 import jakarta.validation.Valid;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
@@ -80,7 +81,16 @@ public class SalleController {
             preparerFormulaire(model, id);
             return "salles/form";
         }
-        salleService.modifier(id, salleForm);
+        try {
+            salleService.modifier(id, salleForm);
+        } catch (ResponseStatusException exception) {
+            if (exception.getStatusCode() != HttpStatus.CONFLICT) {
+                throw exception;
+            }
+            erreurs.rejectValue("capacite", "salle.capacite.reservations", exception.getReason());
+            preparerFormulaire(model, id);
+            return "salles/form";
+        }
         redirect.addFlashAttribute("success", "Les modifications ont été enregistrées.");
         return "redirect:/salles/" + id;
     }

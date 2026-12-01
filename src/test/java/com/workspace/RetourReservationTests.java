@@ -13,6 +13,7 @@ import com.workspace.repository.EquipementRepository;
 import com.workspace.repository.SalleRepository;
 import com.workspace.repository.TypeEquipementRepository;
 import com.workspace.repository.ReservationRepository;
+import com.workspace.repository.NotificationReservationRepository;
 import com.workspace.service.EquipementService;
 import com.workspace.service.ReservationService;
 import com.workspace.service.SalleService;
@@ -52,6 +53,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class RetourReservationTests {
     @Autowired private EmployeRepository employes;
     @Autowired private ReservationRepository reservations;
+    @Autowired private NotificationReservationRepository notifications;
     @Autowired private JdbcTemplate jdbc;
     @Autowired private ReservationService reservationService;
     @Autowired private SalleRepository salles;
@@ -187,6 +189,8 @@ class RetourReservationTests {
                 MobiliteEquipement.MOBILE, type, null));
         Long id = reservation(-1, salle, Set.of(equipement));
         retours.soumettre(id, "alex@example.invalid", 2, "Salle froide", "Câble cassé");
+        Long future = reservation(1, salle, Set.of(equipement));
+        LocalDateTime debutFutur = reservations.findById(future).orElseThrow().getDateDebut();
         switch (suppression) {
             case HISTORIQUE -> reservationService.supprimerHistorique(id, "alex@example.invalid");
             case SALLE -> salleService.supprimer(salle.getId());
@@ -195,6 +199,11 @@ class RetourReservationTests {
         reservations.flush();
 
         assertThat(reservations.findById(id)).isEmpty();
+        if (suppression != Suppression.HISTORIQUE) {
+            assertThat(notifications.findAllByDestinataire_IdentifiantConnexionIgnoreCaseOrderByIdDesc(
+                    "alex@example.invalid")).extracting(notification -> notification.getDebut())
+                    .containsExactly(debutFutur);
+        }
         assertThat(jdbc.queryForObject("select count(*) from archive_retour_reservation where reservation_id = ?",
                 Integer.class, id)).isEqualTo(1);
         mvc().perform(get("/admin/logs/export").session(session("admin", "ROLE_ADMIN")))
