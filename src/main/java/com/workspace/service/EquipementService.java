@@ -34,16 +34,19 @@ public class EquipementService {
     private final SalleRepository salleRepository;
     private final ReservationRepository reservationRepository;
     private final NotificationReservationService notificationsReservation;
+    private final JournalRetoursService journalRetours;
 
     public EquipementService(EquipementRepository equipementRepository,
                              TypeEquipementRepository typeEquipementRepository,
                              SalleRepository salleRepository, ReservationRepository reservationRepository,
-                             NotificationReservationService notificationsReservation) {
+                             NotificationReservationService notificationsReservation,
+                             JournalRetoursService journalRetours) {
         this.equipementRepository = equipementRepository;
         this.typeEquipementRepository = typeEquipementRepository;
         this.salleRepository = salleRepository;
         this.reservationRepository = reservationRepository;
         this.notificationsReservation = notificationsReservation;
+        this.journalRetours = journalRetours;
     }
 
     public List<EquipementResume> rechercher(String recherche, EtatEquipement etat) {
@@ -148,7 +151,10 @@ public class EquipementService {
         List<Reservation> reservations = reservationRepository.findForUpdateByEquipement(equipement);
         String message = "Un administrateur a supprimé l’équipement « " + equipement.getNom()
                 + " » (" + equipement.getReference() + "). La réservation a été annulée.";
-        reservations.forEach(reservation -> notificationsReservation.notifierSuppressionRessource(reservation, message));
+        reservations.forEach(reservation -> {
+            journalRetours.archiver(reservation);
+            notificationsReservation.notifierSuppressionRessource(reservation, message);
+        });
         reservationRepository.deleteAll(reservations);
         reservationRepository.flush();
         equipementRepository.delete(equipement);

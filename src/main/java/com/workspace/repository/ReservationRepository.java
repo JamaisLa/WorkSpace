@@ -3,6 +3,7 @@ package com.workspace.repository;
 import com.workspace.model.Equipement;
 import com.workspace.model.Reservation;
 import jakarta.persistence.LockModeType;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
@@ -63,6 +64,9 @@ public interface ReservationRepository extends JpaRepository<Reservation, Long> 
     Optional<Reservation> findByIdAndEmploye_IdentifiantConnexionIgnoreCase(Long id, String identifiantConnexion);
 
     List<Reservation> findAllByOrderByDateDebutAsc();
+
+    @EntityGraph(attributePaths = {"retour", "salle", "employe", "equipements"})
+    List<Reservation> findAllByOrderByDateFinDescIdDesc();
 
     List<Reservation> findAllByDateDebutLessThanAndDateFinGreaterThanOrderByDateDebutAsc(
             LocalDateTime fin, LocalDateTime debut);

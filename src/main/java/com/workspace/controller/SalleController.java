@@ -90,7 +90,26 @@ public class SalleController {
         model.addAttribute("salle", salleService.consulter(id));
         model.addAttribute("nombreReservations", salleService.nombreReservations(id));
         model.addAttribute("nombreEquipements", salleService.nombreEquipements(id));
+        var equipementsAReloger = salleService.equipementsAReloger(id);
+        model.addAttribute("equipementsAReloger", equipementsAReloger);
+        if (!equipementsAReloger.isEmpty()) {
+            model.addAttribute("destinations", salleService.rechercher("", 0).stream()
+                    .filter(salle -> !id.equals(salle.id()))
+                    .toList());
+        }
         return "salles/delete";
+    }
+
+    @PostMapping("/{id}/supprimer/reaffecter")
+    public String reaffecterAvantSuppression(@PathVariable Long id, @RequestParam Long equipementId,
+                                            @RequestParam Long destinationId, RedirectAttributes redirect) {
+        try {
+            salleService.reaffecterAvantSuppression(id, equipementId, destinationId);
+            redirect.addFlashAttribute("success", "L’équipement a été réaffecté.");
+        } catch (ResponseStatusException exception) {
+            redirect.addFlashAttribute("error", exception.getReason());
+        }
+        return "redirect:/salles/" + id + "/supprimer";
     }
 
     @PostMapping("/{id}/supprimer")

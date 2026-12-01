@@ -216,7 +216,11 @@
   }
 
   .ws-table th {
-    @apply font-medium;
+    @apply font-medium wrap-normal;
+  }
+
+  .ws-table td .ws-pill {
+    @apply whitespace-nowrap;
   }
 
   .ws-table tr + tr {

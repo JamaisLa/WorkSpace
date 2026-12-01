@@ -35,6 +35,9 @@ public interface EquipementRepository extends JpaRepository<Equipement, Long> {
 
     List<Equipement> findAllBySalleId(Long salleId);
 
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    List<Equipement> findForUpdateBySalleIdOrderById(Long salleId);
+
     long countBySalleId(Long salleId);
 
     List<Equipement> findAllByMobiliteAndEtatNotOrderByNomAsc(

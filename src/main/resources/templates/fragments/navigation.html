@@ -15,11 +15,13 @@
    th:text="${admin ? 'Gestion du matériel' : 'Équipements'}">Équipements</a>
 <a th:unless="${admin}" class="ws-link" th:href="@{/reservations}"
    th:attr="aria-current=${section == 'reservations' ? 'location' : null}">Mes réservations</a>
-            <a class="ws-link" th:href="@{/notifications}" th:attr="aria-current=${section == 'notifications' ? 'page' : null}">
+            <a th:unless="${admin}" class="ws-link" th:href="@{/notifications}" th:attr="aria-current=${section == 'notifications' ? 'page' : null}">
                 Notifications
                 <span th:if="${notificationsNonLues}" class="ml-1 inline-block size-2 shrink-0 rounded-full bg-ws-accent" aria-hidden="true"></span>
                 <span th:if="${notificationsNonLues}" class="sr-only">non lues</span>
             </a>
+            <a th:if="${admin}" class="ws-link" th:href="@{/admin/logs}"
+               th:attr="aria-current=${section == 'logs' ? 'page' : null}">Logs</a>
             <a class="ws-link" th:href="@{/profil}" th:attr="aria-current=${section == 'profil' ? 'location' : null}">Mon profil</a>
         </nav>
 
@@ -47,11 +49,13 @@
    th:text="${admin ? 'Gestion du matériel' : 'Équipements'}">Équipements</a>
 <a th:unless="${admin}" class="ws-link flex min-h-ws-target items-center px-ws-sm" th:href="@{/reservations}"
    th:attr="aria-current=${section == 'reservations' ? 'location' : null}">Mes réservations</a>
-                <a class="ws-link flex min-h-ws-target items-center px-ws-sm" th:href="@{/notifications}" th:attr="aria-current=${section == 'notifications' ? 'page' : null}">
+                <a th:unless="${admin}" class="ws-link flex min-h-ws-target items-center px-ws-sm" th:href="@{/notifications}" th:attr="aria-current=${section == 'notifications' ? 'page' : null}">
                     Notifications
                     <span th:if="${notificationsNonLues}" class="ml-1 inline-block size-2 shrink-0 rounded-full bg-ws-accent" aria-hidden="true"></span>
                     <span th:if="${notificationsNonLues}" class="sr-only">non lues</span>
                 </a>
+                <a th:if="${admin}" class="ws-link flex min-h-ws-target items-center px-ws-sm" th:href="@{/admin/logs}"
+                   th:attr="aria-current=${section == 'logs' ? 'page' : null}">Logs</a>
                 <a class="ws-link flex min-h-ws-target items-center px-ws-sm" th:href="@{/profil}" th:attr="aria-current=${section == 'profil' ? 'location' : null}">Mon profil</a>
                 <form class="mt-1 border-t border-ws-line pt-2" th:action="@{/logout}" method="post">
                     <button class="ws-pill ws-pill-secondary w-full" type="submit">Se déconnecter</button>

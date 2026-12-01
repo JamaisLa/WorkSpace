@@ -13,7 +13,7 @@ import jakarta.persistence.Table;
 import java.time.LocalDateTime;
 
 @Entity
-@Table(name = "notification_annulation")
+@Table(name = "notifications")
 public class NotificationReservation {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

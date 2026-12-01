@@ -51,18 +51,21 @@ public class ReservationService {
     private final EquipementRepository equipementRepository;
     private final ZoneId zoneId;
     private final NotificationReservationService notificationsReservation;
+    private final JournalRetoursService journalRetours;
 
     public ReservationService(ReservationRepository reservationRepository,
                               SalleRepository salleRepository,
                               EmployeRepository employeRepository,
                               EquipementRepository equipementRepository,
                               NotificationReservationService notificationsReservation,
+                              JournalRetoursService journalRetours,
                               @Value("${workspace.time-zone:Europe/Paris}") String fuseauHoraire) {
         this.reservationRepository = reservationRepository;
         this.salleRepository = salleRepository;
         this.employeRepository = employeRepository;
         this.equipementRepository = equipementRepository;
         this.notificationsReservation = notificationsReservation;
+        this.journalRetours = journalRetours;
         this.zoneId = ZoneId.of(fuseauHoraire);
     }
 
@@ -230,11 +233,14 @@ public class ReservationService {
 
     @Transactional
     public void supprimerHistorique(Long id, String identifiantEmploye) {
-        Reservation reservation = trouverReservation(id, identifiantEmploye);
+        Reservation reservation = reservationRepository
+                .findForUpdateByIdAndEmploye_IdentifiantConnexionIgnoreCase(id, identifiantEmploye)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Réservation introuvable."));
         if (reservation.getDateFin().isAfter(maintenant())) {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
                     "Seules les réservations terminées peuvent être supprimées de l’historique.");
         }
+        journalRetours.archiver(reservation);
         reservationRepository.delete(reservation);
     }
 

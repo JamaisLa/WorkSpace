@@ -5,6 +5,7 @@ import com.workspace.dto.SalleResume;
 import com.workspace.dto.SalleStatistiques;
 import com.workspace.model.EtatEquipement;
 import com.workspace.model.Equipement;
+import com.workspace.model.MobiliteEquipement;
 import com.workspace.model.Reservation;
 import com.workspace.model.Salle;
 import com.workspace.repository.EquipementRepository;
@@ -30,13 +31,16 @@ public class SalleService {
     private final ReservationRepository reservationRepository;
     private final EquipementRepository equipementRepository;
     private final NotificationReservationService notificationsReservation;
+    private final JournalRetoursService journalRetours;
 
     public SalleService(SalleRepository salleRepository, ReservationRepository reservationRepository,
-                        EquipementRepository equipementRepository, NotificationReservationService notificationsReservation) {
+                        EquipementRepository equipementRepository, NotificationReservationService notificationsReservation,
+                        JournalRetoursService journalRetours) {
         this.salleRepository = salleRepository;
         this.reservationRepository = reservationRepository;
         this.equipementRepository = equipementRepository;
         this.notificationsReservation = notificationsReservation;
+        this.journalRetours = journalRetours;
     }
 
     public List<SalleResume> rechercher(String recherche, int capaciteMin) {
@@ -85,11 +89,18 @@ public class SalleService {
     public long supprimer(Long id) {
         Salle salle = salleRepository.findForReservationById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Salle introuvable"));
-        List<Equipement> equipements = equipementRepository.findAllBySalleId(id);
+        List<Equipement> equipements = equipementRepository.findForUpdateBySalleIdOrderById(id);
+        if (equipements.stream().anyMatch(SalleService::reaffectationRequise)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Réaffectez les équipements fixes ou en maintenance avant de supprimer cette salle.");
+        }
         List<Reservation> reservations = reservationRepository.findAllBySalle_IdOrderById(id);
         String message = "Un administrateur a supprimé la salle « " + salle.getNom()
                 + " ». La réservation a été annulée.";
-        reservations.forEach(reservation -> notificationsReservation.notifierSuppressionRessource(reservation, message));
+        reservations.forEach(reservation -> {
+            journalRetours.archiver(reservation);
+            notificationsReservation.notifierSuppressionRessource(reservation, message);
+        });
         reservationRepository.deleteAll(reservations);
         reservationRepository.flush();
         equipements.forEach(equipement -> {
@@ -99,6 +110,44 @@ public class SalleService {
         equipementRepository.flush();
         salleRepository.delete(salle);
         return reservations.size();
+    }
+
+    public List<EquipementAReloger> equipementsAReloger(Long salleId) {
+        return equipementRepository.findAllBySalleId(salleId).stream()
+                .filter(SalleService::reaffectationRequise)
+                .map(equipement -> new EquipementAReloger(equipement.getId(), equipement.getNom(),
+                        equipement.getReference(), equipement.getMobilite().getLibelle(),
+                        equipement.getEtat().getLibelle()))
+                .toList();
+    }
+
+    @Transactional
+    public void reaffecterAvantSuppression(Long salleId, Long equipementId, Long destinationId) {
+        if (salleId.equals(destinationId)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Choisissez une autre salle.");
+        }
+        Salle destination = salleRepository.findForReservationById(destinationId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Salle de destination introuvable."));
+        Equipement equipement = equipementRepository.findForReservationById(equipementId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Équipement introuvable."));
+        if (equipement.getSalle() == null || !salleId.equals(equipement.getSalle().getId())
+                || !reaffectationRequise(equipement)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Cet équipement ne bloque plus la suppression de cette salle.");
+        }
+
+        equipement.setSalle(destination);
+        if (equipement.getEtat() != EtatEquipement.MAINTENANCE) {
+            equipement.setEtat(EtatEquipement.AFFECTE);
+        }
+    }
+
+    private static boolean reaffectationRequise(Equipement equipement) {
+        return equipement.getMobilite() == MobiliteEquipement.FIXE
+                || equipement.getEtat() == EtatEquipement.MAINTENANCE;
+    }
+
+    public record EquipementAReloger(Long id, String nom, String reference, String mobilite, String etat) {
     }
 
     public long nombreReservations(Long salleId) {

@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+    <title>Logs — WorkSpace</title>
+</head>
+<body class="ws-body">
+<th:block th:replace="~{fragments/navigation :: header(true, 'logs')}"></th:block>
+<main id="contenu" tabindex="-1" class="ws-page">
+    <div class="ws-page-heading">
+        <h1 class="ws-page-title">Logs</h1>
+        <a class="ws-pill ws-pill-secondary" th:href="@{/admin/logs/export}">Exporter en .log</a>
+    </div>
+    <p th:if="${#lists.isEmpty(entrees)}">Aucun retour de réservation.</p>
+    <ul class="grid gap-ws-sm">
+        <li th:each="entree : ${entrees}" class="ws-panel grid gap-2 p-ws-lg">
+            <h2 class="font-medium" th:text="${entree.objet}"></h2>
+            <p th:text="|${entree.organisateur} · ${entree.salle}|"></p>
+            <p th:unless="${#strings.isEmpty(entree.equipements)}" th:text="|Équipements · ${entree.equipements}|"></p>
+            <p class="text-ws-muted" th:text="|Fin du créneau · ${#temporals.format(entree.fin, 'dd/MM/yyyy HH:mm')}|"></p>
+            <p th:text="${entree.retour.statut}"></p>
+            <p th:if="${entree.archivee}" class="text-ws-muted">Réservation supprimée</p>
+            <p th:if="${entree.retour.note != null}" th:text="|Satisfaction · ${entree.retour.note}/5|"></p>
+            <div th:unless="${#strings.isEmpty(entree.retour.commentaire)}">
+                <h3 class="font-medium">Commentaire</h3>
+                <p class="whitespace-pre-wrap" th:text="${entree.retour.commentaire}"></p>
+            </div>
+            <div th:unless="${#strings.isEmpty(entree.retour.signalement)}">
+                <h3 class="font-medium">Signalement</h3>
+                <p class="whitespace-pre-wrap" th:text="${entree.retour.signalement}"></p>
+            </div>
+        </li>
+    </ul>
+</main>
+<footer th:replace="~{fragments/footer :: credits}"></footer>
+</body>
+</html>

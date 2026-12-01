@@ -19,7 +19,7 @@
             <span th:unless="${reservation.reservationEquipementSeule}">dans la salle <strong th:text="${reservation.salle}"></strong></span>,
             du <span th:text="${reservation.dateDebut}"></span>
             au <span th:text="${reservation.dateFin}"></span>.
-            Les participants invités seront prévenus dans WorkSpace.
+            <span th:unless="${suppressionHistorique}">Les participants invités seront prévenus dans WorkSpace.</span>
         </p>
         <form th:if="${suppressionHistorique}" method="post"
               th:action="@{/reservations/{id}/supprimer-historique(id=${reservation.id})}" class="mt-7 ws-actions">

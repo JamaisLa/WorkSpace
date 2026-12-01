@@ -1,5 +1,6 @@
 package com.workspace.model;
 
+import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
@@ -10,6 +11,7 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.JoinTable;
 import jakarta.persistence.ManyToMany;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OneToOne;
 import jakarta.persistence.Table;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -71,6 +73,9 @@ public class Reservation {
             inverseJoinColumns = @JoinColumn(name = "employe_id"))
     private Set<Employe> invitationsLues = new LinkedHashSet<>();
 
+    @OneToOne(mappedBy = "reservation", cascade = CascadeType.ALL, fetch = FetchType.LAZY, optional = false)
+    private RetourReservation retour;
+
     protected Reservation() {
     }
 
@@ -83,6 +88,11 @@ public class Reservation {
         this.objet = objet;
         this.nombreParticipants = nombreParticipants;
         setEquipements(equipements);
+        this.retour = new RetourReservation(this);
+    }
+
+    public RetourReservation getRetour() {
+        return retour;
     }
 
     public Long getId() {

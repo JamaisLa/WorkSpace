@@ -46,6 +46,39 @@
         <a th:href="@{/reservations/{id}/agenda.ics(id=${reservation.id})}"
            class="ws-pill ws-pill-secondary">Ajouter à mon agenda</a>
     </div>
+    <section th:if="${retour != null}" class="ws-panel grid gap-ws-md p-ws-lg" aria-labelledby="titre-retour">
+        <h2 id="titre-retour" class="text-lg font-medium">Retour sur la réservation</h2>
+        <p th:if="${messageRetour}" th:text="${messageRetour}" role="status" class="ws-status"></p>
+        <form th:if="${retour.enAttente}" method="post" class="grid gap-ws-md"
+              th:action="@{/reservations/{id}/retour(id=${reservation.id})}">
+            <div>
+                <label for="note" class="ws-label">Satisfaction sur 5</label>
+                <select id="note" name="note" class="ws-field" required>
+                    <option value="">Choisir une note</option>
+                    <option th:each="valeur : ${#numbers.sequence(1, 5)}" th:value="${valeur}" th:text="${valeur}"></option>
+                </select>
+            </div>
+            <div>
+                <label for="commentaire" class="ws-label">Commentaire (facultatif)</label>
+                <textarea id="commentaire" name="commentaire" class="ws-field" rows="3" maxlength="2000"></textarea>
+            </div>
+            <div>
+                <label for="signalement" class="ws-label">Problème constaté dans la salle ou sur un équipement (facultatif)</label>
+                <textarea id="signalement" name="signalement" class="ws-field" rows="3" maxlength="2000"></textarea>
+            </div>
+            <div><button type="submit" class="ws-pill ws-pill-primary">Envoyer le retour</button></div>
+        </form>
+        <form th:if="${retour.enAttente}" method="post"
+              th:action="@{/reservations/{id}/retour/ignorer(id=${reservation.id})}">
+            <button type="submit" class="ws-pill ws-pill-secondary">Pas de retour</button>
+        </form>
+        <div th:unless="${retour.enAttente}">
+            <p th:text="${retour.statut}"></p>
+            <p th:if="${retour.note != null}" th:text="|Satisfaction · ${retour.note}/5|"></p>
+            <p th:unless="${#strings.isEmpty(retour.commentaire)}" class="whitespace-pre-wrap" th:text="${retour.commentaire}"></p>
+            <p th:unless="${#strings.isEmpty(retour.signalement)}" class="whitespace-pre-wrap" th:text="${retour.signalement}"></p>
+        </div>
+    </section>
 </main>
 
 <footer th:replace="~{fragments/footer :: credits}"></footer>

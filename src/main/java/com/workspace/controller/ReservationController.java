@@ -4,6 +4,7 @@ import com.workspace.dto.ReservationForm;
 import com.workspace.dto.ReservationEquipementForm;
 import com.workspace.dto.SalleResume;
 import com.workspace.service.ReservationCalendarService;
+import com.workspace.service.RetourReservationService;
 import com.workspace.service.ReservationService;
 import com.workspace.service.InvitationService;
 import com.workspace.service.SalleService;
@@ -42,15 +43,17 @@ public class ReservationController {
     private final ReservationCalendarService reservationCalendarService;
     private final SalleService salleService;
     private final InvitationService invitationService;
+    private final RetourReservationService retours;
 
     public ReservationController(ReservationService reservationService,
                                  ReservationCalendarService reservationCalendarService,
                                  SalleService salleService,
-                                 InvitationService invitationService) {
+                                 InvitationService invitationService, RetourReservationService retours) {
         this.reservationService = reservationService;
         this.reservationCalendarService = reservationCalendarService;
         this.salleService = salleService;
         this.invitationService = invitationService;
+        this.retours = retours;
     }
 
     @InitBinder("reservationForm")
@@ -84,7 +87,11 @@ public class ReservationController {
 
     @GetMapping("/{id:[0-9]+}")
     public String consulter(@PathVariable Long id, Authentication authentication, Model model) {
-        model.addAttribute("reservation", reservationService.consulter(id, authentication.getName()));
+        var reservation = reservationService.consulter(id, authentication.getName());
+        model.addAttribute("reservation", reservation);
+        if (reservation.historique()) {
+            model.addAttribute("retour", retours.consulter(id, authentication.getName()));
+        }
         return "reservations/detail";
     }
 
