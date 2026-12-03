@@ -1,4 +1,4 @@
-# Démonstration WorkSpace — 2 décembre 2026
+# Démonstration Oral WorkSpace — 2 décembre 2026
 
 ## Comptes de démonstration
 
