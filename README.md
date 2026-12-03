@@ -7,6 +7,13 @@ WorkSpace manages a company's meeting rooms, equipment, and reservations.
 - **Employee** — Views rooms, equipment, and availability. Employees book time slots, manage invitations, and update their profile and password. Public registration always assigns the `EMPLOYEE` role.
 - **Administrator** — Manages rooms, room capacity, and equipment, including assignments and maintenance. Administrators can view the feedback log at `/admin/logs` and download it from `/admin/logs/export`.
 
+## Test accounts
+
+| Name | Login | Password |
+| --- | --- | --- |
+| Alex Martin | `alex.martin@example.invalid` | `DemoWorkspace2026!` |
+| Camille Bernard | `camille.bernard@example.invalid` | `DemoWorkspace2026!` |
+
 ## Reservations
 
 - An employee can reserve a room with or without mobile equipment, or reserve mobile equipment on its own. Reservations for the same room or equipment cannot overlap.
@@ -57,7 +64,7 @@ npm run build:css
 .\mvnw.cmd spring-boot:run
 ```
 
-The application is available at <http://localhost:8080>. H2 stores its local database in `./data/workspace.mv.db`. The reservation time zone is configured as `Europe/Paris` by `workspace.time-zone` in [application.properties](src/main/resources/application.properties).
+The application is available at <http://localhost:8080>. H2 stores the demo database in `./data/workspace.mv.db`. The reservation time zone is configured as `Europe/Paris` by `workspace.time-zone` in [application.properties](src/main/resources/application.properties).
 
 If no administrator account exists at startup, the application creates a local `admin` account with the password `admin`. Change this password before deploying the application.
 
