@@ -47,7 +47,7 @@
         </div>
         <a th:if="${reservationId != null}" th:href="@{/reservations/{id}/modifier(id=${reservationId})}"
            class="ws-pill ws-pill-secondary">Conserver le créneau actuel</a>
-        <p th:if="${reservationId == null}" class="text-ws-small text-ws-muted">Sélectionnez une heure disponible pour commencer votre réservation.</p>
+        <p th:if="${reservationId == null}" class="text-ws-small text-ws-muted">Choisissez une plage, puis cliquez dans d’autres salles pour les ajouter au même créneau. Décochez une case choisie pour retirer toute la salle.</p>
     </div>
 
 <section th:if="${!#lists.isEmpty(rooms)}" aria-label="Grille des disponibilités par salle">
@@ -89,16 +89,14 @@
                                 </span>
                             </label>
                         <span th:if="${timeSlot.reserved}" class="ws-schedule-slot ws-slot-busy"
-                              tabindex="0"
-                              th:attr="aria-label=${timeSlot.description},title=${timeSlot.description}">
-                            <span th:text="${#strings.isEmpty(timeSlot.reservedTimeSlot) ? 'Réservée' : timeSlot.reservedTimeSlot}"></span>
+                              th:attr="aria-label='Réservée',title='Réservée'">
+                            <span>Réservée</span>
                         </span>
                     </td>
                 </tr>
                 </tbody>
             </table>
         </div>
-        <p class="mt-3 text-ws-caption text-ws-muted">Les cases réservées indiquent les heures de début et de fin au survol ou au focus.</p>
 </th:block>
     </section>
 
@@ -117,7 +115,9 @@
     const selectionPanel = document.querySelector('.ws-slot-selection');
     if (!boxes.length || !button || !selectionPanel) return;
 
-    let selected = [];
+    let selectedRoomIds = new Set();
+    let rangeStart = null;
+    let rangeEnd = null;
     const byRoom = new Map();
     boxes.forEach(box => {
         const roomSlots = byRoom.get(box.dataset.roomId) || new Map();
@@ -134,68 +134,60 @@
         const label = box.nextElementSibling.querySelector('.ws-slot-action');
         if (label) label.textContent = box.checked ? 'Choisi' : 'Choisir';
     };
-    const syncCheckboxes = () => {
-        const chosen = new Set(selected);
-        boxes.forEach(box => {
-            box.checked = chosen.has(box);
-            updateLabel(box);
-        });
-    };
+    const syncCheckboxes = () => boxes.forEach(box => {
+        const minute = toMinute(box.dataset.start);
+        box.checked = selectedRoomIds.has(box.dataset.roomId)
+            && minute >= rangeStart && minute <= rangeEnd;
+        updateLabel(box);
+    });
 
     const refresh = () => {
-        selected.sort((a, b) => a.dataset.start.localeCompare(b.dataset.start));
-        button.disabled = selected.length === 0;
-        if (!selected.length) {
+        button.disabled = selectedRoomIds.size === 0;
+        if (!selectedRoomIds.size) {
             message.textContent = 'Aucune plage sélectionnée.';
             return;
         }
-        const first = selected[0];
-        const last = selected[selected.length - 1];
-        const end = new Date(toMinute(last.dataset.start) + 60_000 * 60).toISOString().slice(0, 16);
-        message.textContent = `${first.dataset.roomName} · ${selectionPanel.dataset.dateLabel} · ${first.dataset.time}–${end.slice(11)} (${selected.length} h)`;
+        const end = new Date(rangeEnd + 60_000 * 60).toISOString().slice(0, 16);
+        const selectedNames = boxes.filter(box => selectedRoomIds.has(box.dataset.roomId))
+            .map(box => box.dataset.roomName);
+        const roomNames = [...new Set(selectedNames)].sort().join(', ');
+        const hours = Math.round((rangeEnd - rangeStart) / 3_600_000) + 1;
+        message.textContent = `${roomNames} · ${selectionPanel.dataset.dateLabel} · ${new Date(rangeStart).toISOString().slice(11, 16)}–${end.slice(11)} (${hours} h)`;
         button.onclick = () => {
-            const params = new URLSearchParams({salleId: first.dataset.roomId, dateDebut: first.dataset.start, dateFin: end});
+            const params = new URLSearchParams({dateDebut: new Date(rangeStart).toISOString().slice(0, 16), dateFin: end});
+            [...selectedRoomIds].sort().forEach(roomId => params.append('salleId', roomId));
             window.location.href = `${selectionPanel.dataset.formUrl}?${params}`;
         };
     };
 
     boxes.forEach(box => box.addEventListener('change', () => {
         if (box.checked) {
-            if (selected.length && box.dataset.roomId !== selected[0].dataset.roomId) {
-                box.checked = false;
-                updateLabel(box);
-                message.textContent = 'Choisissez les créneaux d’une seule salle.';
-                return;
-            }
-            const roomId = box.dataset.roomId;
-            const range = [...selected, box];
-            const firstMinute = Math.min(...range.map(item => toMinute(item.dataset.start)));
-            const lastMinute = Math.max(...range.map(item => toMinute(item.dataset.start)));
-            const roomSlots = byRoom.get(roomId);
-            const expanded = [];
-            for (let minute = firstMinute; minute <= lastMinute; minute += 3_600_000) {
-                const start = new Date(minute).toISOString().slice(0, 16);
-                const slot = roomSlots.get(start);
-                if (!slot) {
-                    box.checked = false;
-                    updateLabel(box);
-                    message.textContent = 'La plage traverse un créneau déjà réservé.';
-                    return;
+            const clickedMinute = toMinute(box.dataset.start);
+            const nextStart = rangeStart === null ? clickedMinute : Math.min(rangeStart, clickedMinute);
+            const nextEnd = rangeEnd === null ? clickedMinute : Math.max(rangeEnd, clickedMinute);
+            const nextRooms = new Set([...selectedRoomIds, box.dataset.roomId]);
+            for (const roomId of nextRooms) {
+                const roomSlots = byRoom.get(roomId);
+                for (let minute = nextStart; minute <= nextEnd; minute += 3_600_000) {
+                    if (!roomSlots?.has(new Date(minute).toISOString().slice(0, 16))) {
+                        box.checked = false;
+                        updateLabel(box);
+                        message.textContent = 'Au moins une salle choisie n’est pas libre sur toute cette plage.';
+                        return;
+                    }
                 }
-                expanded.push(slot);
             }
-            if (!expanded.length) {
-                box.checked = false;
-                updateLabel(box);
-                return;
-            }
-            selected = expanded;
-            syncCheckboxes();
+            selectedRoomIds = nextRooms;
+            rangeStart = nextStart;
+            rangeEnd = nextEnd;
         } else {
-            const cutoff = toMinute(box.dataset.start);
-            selected = selected.filter(item => toMinute(item.dataset.start) < cutoff);
-            syncCheckboxes();
+            selectedRoomIds.delete(box.dataset.roomId);
+            if (!selectedRoomIds.size) {
+                rangeStart = null;
+                rangeEnd = null;
+            }
         }
+        syncCheckboxes();
         refresh();
     }));
 })();

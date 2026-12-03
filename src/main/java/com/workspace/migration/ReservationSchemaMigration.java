@@ -15,15 +15,40 @@ public class ReservationSchemaMigration implements ApplicationRunner {
 
     @Override
     public void run(ApplicationArguments args) {
-        String nullable = jdbcTemplate.queryForObject("""
+        jdbcTemplate.execute("""
+                create table if not exists reservation_salle (
+                    reservation_id bigint not null,
+                    salle_id bigint not null,
+                    primary key (reservation_id, salle_id),
+                    constraint fk_reservation_salle_reservation foreign key (reservation_id) references reservation(id) on delete cascade,
+                    constraint fk_reservation_salle_salle foreign key (salle_id) references salle(id) on delete cascade
+                )
+                """);
+
+        var legacyRoomColumn = jdbcTemplate.queryForList("""
+                select column_name from information_schema.columns
+                where table_schema = 'PUBLIC' and table_name = 'RESERVATION' and column_name = 'SALLE_ID'
+                """);
+        if (!legacyRoomColumn.isEmpty()) {
+            String nullable = jdbcTemplate.queryForObject("""
                 select is_nullable
                 from information_schema.columns
                 where table_schema = 'PUBLIC'
                   and table_name = 'RESERVATION'
                   and column_name = 'SALLE_ID'
                 """, String.class);
-        if ("NO".equals(nullable)) {
-            jdbcTemplate.execute("alter table reservation alter column salle_id drop not null");
+            if ("NO".equals(nullable)) {
+                jdbcTemplate.execute("alter table reservation alter column salle_id drop not null");
+            }
+            jdbcTemplate.update("""
+                    insert into reservation_salle (reservation_id, salle_id)
+                    select id, salle_id from reservation
+                    where salle_id is not null and not exists (
+                        select 1 from reservation_salle rs where rs.reservation_id = reservation.id and rs.salle_id = reservation.salle_id
+                    )
+                    """);
+            jdbcTemplate.update("update reservation set equipement_seul = (salle_id is null) where equipement_seul is null");
+            jdbcTemplate.update("update reservation set salle_id = null where salle_id is not null");
         }
 
         jdbcTemplate.execute("""

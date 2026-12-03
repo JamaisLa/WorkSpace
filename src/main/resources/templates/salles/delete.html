@@ -43,7 +43,7 @@
         <p th:if="${reservationCount > 0}" class="ws-alert">
             <strong th:text="${reservationCount}"></strong>
             <span th:text="${reservationCount == 1 ? 'réservation existe encore pour cette salle.' : 'réservations existent encore pour cette salle.'}"></span>
-            La suppression retire ces réservations. Seuls les organisateurs et les invités des réservations à venir seront prévenus.
+ Les réservations seront conservées. La salle sera retirée de chacune ; si c’était la dernière, l’organisateur devra en choisir une nouvelle pour rétablir la réservation. Les participants concernés seront prévenus.
         </p>
         <p th:if="${equipmentCount > #lists.size(equipmentToReassign)}" class="ws-alert">
             Les équipements mobiles hors maintenance seront détachés et conservés dans l’inventaire.

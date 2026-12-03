@@ -9,7 +9,7 @@
         <a class="ws-link font-ws-display text-lg font-ws-display-medium ws-tablet:justify-self-start" th:href="@{/}" th:attr="aria-current=${section == 'accueil' ? 'page' : null}">WorkSpace</a>
 
         <nav th:if="${signedIn}" class="hidden items-center gap-ws-lg ws-tablet:flex" aria-label="Navigation principale">
-<a class="ws-link" th:href="@{/salles}" th:attr="aria-current=${section == 'salles' ? 'location' : null}"
+<a class="ws-link" th:href="${admin} ? @{/salles} : @{/reservations/disponibilites}" th:attr="aria-current=${section == 'salles' ? 'location' : null}"
    th:text="${admin ? 'Gestion des salles' : 'Salles'}">Salles</a>
 <a class="ws-link" th:href="@{/equipements}" th:attr="aria-current=${section == 'equipements' ? 'location' : null}"
    th:text="${admin ? 'Gestion du matériel' : 'Équipements'}">Équipements</a>
@@ -41,7 +41,7 @@
                 Menu
             </summary>
             <nav class="absolute inset-x-ws-lg top-full mt-2 grid gap-1 rounded-ws-card border border-ws-line bg-ws-surface p-ws-sm shadow-ws-floating" aria-label="Navigation principale">
-<a class="ws-link flex min-h-ws-target items-center px-ws-sm" th:href="@{/salles}"
+<a class="ws-link flex min-h-ws-target items-center px-ws-sm" th:href="${admin} ? @{/salles} : @{/reservations/disponibilites}"
    th:attr="aria-current=${section == 'salles' ? 'location' : null}"
    th:text="${admin ? 'Gestion des salles' : 'Salles'}">Salles</a>
 <a class="ws-link flex min-h-ws-target items-center px-ws-sm" th:href="@{/equipements}"

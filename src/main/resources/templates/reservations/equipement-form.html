@@ -25,20 +25,42 @@
                    maxlength="200" required>
             <p th:errors="*{subject}" class="ws-field-error"></p>
         </div>
-        <div class="grid gap-4 sm:grid-cols-2">
-            <div>
-                <label for="startDate" class="ws-label">Début</label>
-                <input id="startDate" type="datetime-local" th:field="*{startDate}"
-                       class="ws-field" th:errorclass="ws-field-invalid" th:attr="min=${minimumDateTime}" required>
-                <p th:errors="*{startDate}" class="ws-field-error"></p>
-            </div>
-            <div>
-                <label for="endDate" class="ws-label">Fin</label>
-                <input id="endDate" type="datetime-local" th:field="*{endDate}"
-                       class="ws-field" th:errorclass="ws-field-invalid" th:attr="min=${minimumDateTime}" required>
-                <p th:errors="*{endDate}" class="ws-field-error"></p>
-            </div>
-        </div>
+<fieldset class="grid gap-4">
+<legend class="ws-label">Période de réservation</legend>
+<p class="text-ws-small text-ws-muted">La date de fin peut être un jour différent de la date de début.</p>
+<div class="grid gap-4 sm:grid-cols-2">
+<section class="grid gap-3 rounded-ws-control border border-ws-line bg-ws-canvas p-ws-lg">
+<h2 class="font-medium">Début</h2>
+<div>
+<label for="startDay" class="ws-label">Date</label>
+<input id="startDay" type="date" th:field="*{startDay}" class="ws-field"
+       th:errorclass="ws-field-invalid" th:attr="min=${minimumDate}" style="color-scheme: dark" required>
+</div>
+<div>
+<label for="startTime" class="ws-label">Heure</label>
+<input id="startTime" type="time" step="60" th:field="*{startTime}" class="ws-field"
+       th:errorclass="ws-field-invalid" th:attr="min=${equipmentReservationForm.startDay != null and equipmentReservationForm.startDay.equals(minimumDate) ? minimumTime : null},data-minimum-time=${minimumTime}"
+       style="color-scheme: dark" required>
+</div>
+</section>
+<section class="grid gap-3 rounded-ws-control border border-ws-line bg-ws-canvas p-ws-lg">
+<h2 class="font-medium">Fin</h2>
+<div>
+<label for="endDay" class="ws-label">Date</label>
+<input id="endDay" type="date" th:field="*{endDay}" class="ws-field"
+       th:errorclass="ws-field-invalid" th:attr="min=${equipmentReservationForm.startDay != null ? equipmentReservationForm.startDay : minimumDate}"
+       style="color-scheme: dark" required>
+</div>
+<div>
+<label for="endTime" class="ws-label">Heure</label>
+<input id="endTime" type="time" step="60" th:field="*{endTime}" class="ws-field"
+       th:errorclass="ws-field-invalid" style="color-scheme: dark" required>
+</div>
+</section>
+</div>
+<p th:errors="*{startDate}" class="ws-field-error"></p>
+<p th:errors="*{endDate}" class="ws-field-error"></p>
+</fieldset>
         <fieldset class="grid gap-3">
             <legend class="ws-label">Équipements mobiles à réserver</legend>
             <p class="text-ws-small text-ws-muted">Seuls les équipements mobiles hors maintenance sont proposés. Leur disponibilité sera vérifiée pour ce créneau.</p>
@@ -60,5 +82,32 @@
 </main>
 
 <footer th:replace="~{fragments/footer :: credits}"></footer>
+<script>
+(() => {
+    const startDay = document.getElementById('startDay');
+    const startTime = document.getElementById('startTime');
+    const endDay = document.getElementById('endDay');
+    const endTime = document.getElementById('endTime');
+    if (!startDay || !startTime || !endDay || !endTime) return;
+    const minimumDate = startDay.min;
+    const minimumTime = startTime.dataset.minimumTime;
+
+    const updateLimits = () => {
+        endDay.min = startDay.value || minimumDate;
+        if (endDay.value && endDay.value < endDay.min) endDay.value = endDay.min;
+        startTime.min = startDay.value === minimumDate && minimumTime ? minimumTime : '';
+        const startClock = startTime.value;
+        const [hour, minute] = startClock ? startClock.split(':').map(Number) : [0, 0];
+        const nextMinute = !startClock || (hour === 23 && minute === 59) ? ''
+            : `${String(hour + Math.floor((minute + 1) / 60)).padStart(2, '0')}:${String((minute + 1) % 60).padStart(2, '0')}`;
+        endTime.min = endDay.value === startDay.value ? nextMinute : '';
+        if (endDay.value === startDay.value && nextMinute && endTime.value && endTime.value < nextMinute) {
+            endTime.value = nextMinute;
+        }
+    };
+    [startDay, startTime, endDay].forEach(input => input.addEventListener('change', updateLimits));
+    updateLimits();
+})();
+</script>
 </body>
 </html>

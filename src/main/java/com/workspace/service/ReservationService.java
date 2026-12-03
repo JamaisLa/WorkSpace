@@ -87,9 +87,11 @@ public class ReservationService {
         Map<Long, List<Reservation>> reservationsByRoom = reservationRepository
                 .findAllByStartDateLessThanAndEndDateGreaterThanOrderByStartDateAsc(endOfDay, startOfDay)
                 .stream()
-                .filter(reservation -> reservation.getRoom() != null)
+                .filter(reservation -> !reservation.getRooms().isEmpty())
                 .filter(reservation -> !reservation.getId().equals(ignoredReservationId))
-                .collect(Collectors.groupingBy(reservation -> reservation.getRoom().getId()));
+                .flatMap(reservation -> reservation.getRooms().stream().map(room -> Map.entry(room.getId(), reservation)))
+                .collect(Collectors.groupingBy(Map.Entry::getKey,
+                        Collectors.mapping(Map.Entry::getValue, Collectors.toList())));
 
         return roomRepository.findByNameContainingIgnoreCaseAndCapacityGreaterThanEqualOrderByNameAsc("", 0)
                 .stream()
@@ -135,6 +137,18 @@ public class ReservationService {
                 EquipmentMobility.MOBILE, EquipmentStatus.MAINTENANCE);
     }
 
+    public Set<Long> unavailableEquipmentIds(LocalDateTime startDate, LocalDateTime endDate, Long ignoredReservationId) {
+        if (startDate == null || endDate == null || !endDate.isAfter(startDate)) return Set.of();
+        return bookableEquipment().stream()
+                .filter(item -> ignoredReservationId == null
+                        ? reservationRepository.existsByEquipmentIdAndStartDateLessThanAndEndDateGreaterThan(
+                                item.getId(), endDate, startDate)
+                        : reservationRepository.existsByEquipmentIdAndStartDateLessThanAndEndDateGreaterThanAndIdNot(
+                                item.getId(), endDate, startDate, ignoredReservationId))
+                .map(Equipment::getId)
+                .collect(Collectors.toSet());
+    }
+
     public List<ReservationSummary> myReservations(String employeeIdentifier) {
         return myReservationsOfType(employeeIdentifier, false);
     }
@@ -160,7 +174,7 @@ public class ReservationService {
         Reservation reservation = findReservation(id, employeeIdentifier);
         validateModificationAllowed(reservation);
         ReservationForm form = new ReservationForm();
-        form.setRoomId(reservation.getRoom().getId());
+        form.setRoomIds(reservation.getRooms().stream().map(Room::getId).collect(Collectors.toSet()));
         form.setSubject(reservation.getSubject());
         form.setStartDate(reservation.getStartDate());
         form.setEndDate(reservation.getEndDate());
@@ -176,21 +190,18 @@ public class ReservationService {
     public void update(Long id, @NotNull @Valid ReservationForm form, @NotNull String employeeIdentifier) {
         Reservation reservation = findReservation(id, employeeIdentifier);
         validateModificationAllowed(reservation);
-        Room room = roomRepository.findForReservationById(form.getRoomId())
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Salle introuvable."));
-
-        validateTimeSlot(room, form, id);
+        Set<Room> rooms = validateRooms(form.getRoomIds(), form, id);
         Set<Equipment> equipment = validateEquipment(form, id);
 
         Set<Employee> invitees = validateParticipants(form, reservation.getEmployee());
         Set<Employee> preservedInvitees = new LinkedHashSet<>(reservation.getInvitees());
         preservedInvitees.retainAll(invitees);
-        List<String> changes = describeChanges(reservation, room, form);
+        List<String> changes = describeChanges(reservation, rooms, form);
 
         reservation.getReadInvitations().retainAll(invitees);
         reservation.getInvitees().retainAll(invitees);
         reservation.getInvitees().addAll(invitees);
-        reservation.setRoom(room);
+        reservation.setRooms(rooms);
         reservation.setStartDate(form.getStartDate());
         reservation.setEndDate(form.getEndDate());
         reservation.setSubject(form.getSubject());
@@ -202,15 +213,17 @@ public class ReservationService {
         }
     }
 
-    private List<String> describeChanges(Reservation reservation, Room room, ReservationForm form) {
+    private List<String> describeChanges(Reservation reservation, Set<Room> rooms, ReservationForm form) {
         List<String> changes = new ArrayList<>();
         if (!reservation.getStartDate().equals(form.getStartDate())
                 || !reservation.getEndDate().equals(form.getEndDate())) {
             changes.add("Nouveau créneau du " + DATE_DISPLAY_FORMAT.format(form.getStartDate())
                     + " au " + DATE_DISPLAY_FORMAT.format(form.getEndDate()) + ".");
         }
-        if (!reservation.getRoom().getId().equals(room.getId())) {
-            changes.add("Nouvelle salle « " + room.getName() + " ».");
+        Set<Long> oldRoomIds = reservation.getRooms().stream().map(Room::getId).collect(Collectors.toSet());
+        Set<Long> newRoomIds = rooms.stream().map(Room::getId).collect(Collectors.toSet());
+        if (!oldRoomIds.equals(newRoomIds)) {
+            changes.add("Nouvelles salles : " + rooms.stream().map(Room::getName).sorted().collect(Collectors.joining(", ")) + ".");
         }
         if (!reservation.getSubject().equals(form.getSubject())) {
             changes.add("Nouveau motif « " + form.getSubject() + " ».");
@@ -251,16 +264,15 @@ public class ReservationService {
 
     @Transactional
     public Long create(@NotNull @Valid ReservationForm form, @NotNull String employeeIdentifier) {
-        Room room = roomRepository.findForReservationById(form.getRoomId()).orElseThrow(() -> new ResponseStatusException(
-                HttpStatus.NOT_FOUND, "Salle introuvable."));
+        Set<Room> rooms = validateRooms(form.getRoomIds(), form, null);
         Employee employee = employeeRepository.findByLoginIdentifierIgnoreCase(employeeIdentifier)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Employé introuvable."));
 
-        validateTimeSlot(room, form, null);
         Set<Equipment> equipment = validateEquipment(form, null);
 
-        Reservation reservation = new Reservation(room, employee, form.getStartDate(), form.getEndDate(),
+        Reservation reservation = new Reservation(rooms.stream().findFirst().orElseThrow(), employee, form.getStartDate(), form.getEndDate(),
                 form.getSubject(), form.getParticipantCount(), equipment);
+        reservation.setRooms(rooms);
         reservation.getInvitees().addAll(validateParticipants(form, employee));
         return reservationRepository.save(reservation).getId();
     }
@@ -279,7 +291,7 @@ public class ReservationService {
     }
 
     private void validateModificationAllowed(Reservation reservation) {
-        if (reservation.getRoom() == null) {
+        if (reservation.isEquipmentOnlyReservation()) {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
                     "Les réservations d’équipement seul ne peuvent pas être modifiées ici.");
         }
@@ -289,21 +301,28 @@ public class ReservationService {
         }
     }
 
-    private void validateTimeSlot(Room room, ReservationForm form, Long reservationId) {
+    private Set<Room> validateRooms(Set<Long> ids, ReservationForm form, Long reservationId) {
         validatePeriod(form.getStartDate(), form.getEndDate());
-        if (form.getParticipantCount() > room.getCapacity()) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT,
-                    "Le nombre de participants dépasse la capacité de la salle.");
+        if (ids == null || ids.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Choisissez au moins une salle.");
         }
-        boolean occupiedRoom = reservationId == null
-                ? reservationRepository.existsByRoomIdAndStartDateLessThanAndEndDateGreaterThan(
-                        room.getId(), form.getEndDate(), form.getStartDate())
-                : reservationRepository.existsByRoomIdAndStartDateLessThanAndEndDateGreaterThanAndIdNot(
-                        room.getId(), form.getEndDate(), form.getStartDate(), reservationId);
-        if (occupiedRoom) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT,
-                    "La salle est déjà réservée sur ce créneau.");
+        Set<Room> rooms = new LinkedHashSet<>();
+        for (Long id : ids.stream().sorted().toList()) {
+            Room room = roomRepository.findForReservationById(id)
+                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Salle introuvable."));
+            boolean occupied = reservationId == null
+                    ? reservationRepository.existsByRoomIdAndStartDateLessThanAndEndDateGreaterThan(
+                            id, form.getEndDate(), form.getStartDate())
+                    : reservationRepository.existsByRoomIdAndStartDateLessThanAndEndDateGreaterThanAndIdNot(
+                            id, form.getEndDate(), form.getStartDate(), reservationId);
+            if (occupied) throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Une des salles choisies est déjà réservée sur ce créneau.");
+            rooms.add(room);
         }
+        if (rooms.stream().mapToInt(Room::getCapacity).sum() < form.getParticipantCount())
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "La capacité totale des salles choisies est insuffisante pour les participants.");
+        return rooms;
     }
 
     private void validatePeriod(LocalDateTime startDate, LocalDateTime endDate) {
@@ -357,14 +376,16 @@ public class ReservationService {
     }
 
     ReservationSummary summary(Reservation reservation) {
-        boolean equipmentOnly = reservation.getRoom() == null;
+        boolean equipmentOnly = reservation.isEquipmentOnlyReservation();
         List<String> equipmentNames = reservation.getEquipment().stream()
                 .map(Equipment::getName)
                 .sorted()
                 .toList();
         return new ReservationSummary(reservation.getId(), reservation.getSubject(),
                 DATE_DISPLAY_FORMAT.format(reservation.getStartDate()), DATE_DISPLAY_FORMAT.format(reservation.getEndDate()),
-                equipmentOnly ? "Sans salle (équipement seul)" : reservation.getRoom().getName(),
+                equipmentOnly ? "Sans salle (équipement seul)" : reservation.getRooms().isEmpty()
+                        ? "Salle supprimée — à réattribuer" : reservation.getRooms().stream()
+                        .map(Room::getName).sorted().collect(Collectors.joining(", ")),
                 equipmentOnly ? null : reservation.getParticipantCount(), equipmentNames,
                 !equipmentOnly && reservation.getStartDate().isAfter(now()),
                 !reservation.getEndDate().isAfter(now()), equipmentOnly);

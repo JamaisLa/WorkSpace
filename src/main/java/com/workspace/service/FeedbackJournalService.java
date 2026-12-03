@@ -68,7 +68,9 @@ public class FeedbackJournalService {
     private Entry entry(Reservation reservation) {
         return new Entry(reservation.getId(), reservation.getSubject(),
                 reservation.getEmployee().getFirstName() + " " + reservation.getEmployee().getName(),
-                reservation.getRoom() == null ? "Équipement seul" : reservation.getRoom().getName(),
+                reservation.isEquipmentOnlyReservation() ? "Équipement seul" : reservation.getRooms().isEmpty()
+                        ? "Salle supprimée — à réattribuer" : reservation.getRooms().stream()
+                        .map(com.workspace.model.Room::getName).sorted().collect(java.util.stream.Collectors.joining(", ")),
                 reservation.getEquipment().stream().map(Equipment::getName).sorted().collect(Collectors.joining(", ")),
                 reservation.getEndDate(), Feedback.de(reservation.getFeedback()), false);
     }

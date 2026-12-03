@@ -58,12 +58,12 @@ public class ReservationController {
 
     @InitBinder("reservationForm")
     void configureForm(WebDataBinder binder) {
-        binder.setAllowedFields("roomId", "subject", "startDate", "endDate", "participantCount", "equipmentIds", "participantIds");
+        binder.setAllowedFields("roomIds", "subject", "startDate", "endDate", "participantCount", "equipmentIds", "participantIds");
     }
 
     @InitBinder("equipmentReservationForm")
     void configureEquipmentForm(WebDataBinder binder) {
-        binder.setAllowedFields("subject", "startDate", "endDate", "equipmentIds");
+        binder.setAllowedFields("subject", "startDay", "startTime", "endDay", "endTime", "equipmentIds");
     }
 
     @GetMapping
@@ -109,25 +109,25 @@ public class ReservationController {
 
     @GetMapping("/{id:[0-9]+}/modifier")
     public String update(@PathVariable Long id,
-                           @RequestParam(name = "salleId", required = false) Long roomId,
+                           @RequestParam(name = "salleId", required = false) Set<Long> roomIds,
                            @RequestParam(name = "dateDebut", required = false)
                            @DateTimeFormat(pattern = "yyyy-MM-dd'T'HH:mm") LocalDateTime startDate,
                            @RequestParam(name = "dateFin", required = false)
                            @DateTimeFormat(pattern = "yyyy-MM-dd'T'HH:mm") LocalDateTime endDate,
                            Authentication authentication, Model model) {
         ReservationForm form = reservationService.prepareModification(id, authentication.getName());
-        if (roomId != null || startDate != null || endDate != null) {
-            if (roomId == null || startDate == null || endDate == null || !endDate.isAfter(startDate)) {
+        if (roomIds != null || startDate != null || endDate != null) {
+            if (roomIds == null || roomIds.isEmpty() || startDate == null || endDate == null || !endDate.isAfter(startDate)) {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Sélectionnez un créneau complet.");
             }
-            form.setRoomId(roomId);
+            form.setRoomIds(roomIds);
             form.setStartDate(startDate);
             form.setEndDate(endDate);
         }
         model.addAttribute("reservationForm", form);
         model.addAttribute("availableParticipants", reservationService.availableParticipants(authentication.getName()));
         prepareEditForm(model, id, form);
-        if (Boolean.FALSE.equals(model.getAttribute("selectedTimeSlot"))) {
+        if (!form.getRoomIds().isEmpty() && Boolean.FALSE.equals(model.getAttribute("selectedTimeSlot"))) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Salle introuvable.");
         }
         return "reservations/form";
@@ -187,7 +187,7 @@ public class ReservationController {
             form.setEquipmentIds(Set.of(equipmentId));
         }
         model.addAttribute("equipmentReservationForm", form);
-        prepareEquipmentForm(model);
+        prepareEquipmentForm(model, form);
         return "reservations/equipement-form";
     }
 
@@ -204,7 +204,7 @@ public class ReservationController {
                 errors.reject("reservation.invalid", exception.getReason());
             }
         }
-        prepareEquipmentForm(model);
+        prepareEquipmentForm(model, form);
         return "reservations/equipement-form";
     }
 
@@ -252,21 +252,23 @@ public class ReservationController {
     }
 
     @GetMapping("/nouvelle/formulaire")
-    public String form(@RequestParam(name = "salleId", required = false) Long roomId,
+    public String form(@RequestParam(name = "salleId", required = false) Set<Long> roomIds,
                              @RequestParam(name = "dateDebut", required = false)
                              @DateTimeFormat(pattern = "yyyy-MM-dd'T'HH:mm") LocalDateTime startDate,
                              @RequestParam(name = "dateFin", required = false)
                              @DateTimeFormat(pattern = "yyyy-MM-dd'T'HH:mm") LocalDateTime endDate,
                              Authentication authentication, Model model) {
         ReservationForm form = new ReservationForm();
-        form.setRoomId(roomId);
+        form.setRoomIds(roomIds);
         form.setStartDate(startDate);
         form.setEndDate(endDate == null && startDate != null ? startDate.plusHours(1) : endDate);
         model.addAttribute("reservationForm", form);
         model.addAttribute("editing", false);
-        prepareForm(model, startDate == null ? reservationService.today() : startDate.toLocalDate());
+        prepareForm(model, startDate == null ? reservationService.today() : startDate.toLocalDate(),
+                form.getStartDate(), form.getEndDate(), null);
+        prepareSelectedRooms(model, form);
         model.addAttribute("availableParticipants", reservationService.availableParticipants(authentication.getName()));
-        prepareSelectedTimeSlot(model, roomId, startDate, form.getEndDate());
+        prepareSelectedTimeSlot(model, form.getRoomId(), startDate, form.getEndDate());
         return "reservations/form";
     }
 
@@ -284,7 +286,8 @@ public class ReservationController {
         }
         LocalDate dateFeedback = reservationForm.getStartDate() == null
                 ? reservationService.today() : reservationForm.getStartDate().toLocalDate();
-        prepareForm(model, dateFeedback);
+        prepareForm(model, dateFeedback, reservationForm.getStartDate(), reservationForm.getEndDate(), null);
+        prepareSelectedRooms(model, reservationForm);
         model.addAttribute("availableParticipants", reservationService.availableParticipants(authentication.getName()));
         prepareSelectedTimeSlot(model, reservationForm.getRoomId(), reservationForm.getStartDate(), reservationForm.getEndDate());
         model.addAttribute("editing", false);
@@ -314,25 +317,39 @@ public class ReservationController {
     private void prepareEditForm(Model model, Long id, ReservationForm form) {
         LocalDate dateFeedback = form.getStartDate() == null
                 ? reservationService.today() : form.getStartDate().toLocalDate();
-        prepareForm(model, dateFeedback);
+        prepareForm(model, dateFeedback, form.getStartDate(), form.getEndDate(), id);
+        prepareSelectedRooms(model, form);
         model.addAttribute("editing", true);
         model.addAttribute("reservationId", id);
         prepareSelectedTimeSlot(model, form.getRoomId(), form.getStartDate(), form.getEndDate());
     }
 
-    private void prepareForm(Model model, LocalDate dateFeedback) {
+    private void prepareForm(Model model, LocalDate dateFeedback, LocalDateTime startDate,
+                             LocalDateTime endDate, Long ignoredReservationId) {
         model.addAttribute("rooms", roomService.search("", 0));
         model.addAttribute("equipment", reservationService.bookableEquipment());
+        model.addAttribute("hasEquipmentPeriod", startDate != null && endDate != null && endDate.isAfter(startDate));
+        model.addAttribute("unavailableEquipmentIds",
+                reservationService.unavailableEquipmentIds(startDate, endDate, ignoredReservationId));
         model.addAttribute("minimumDate", reservationService.today());
         model.addAttribute("minimumDateTime", reservationService.now()
                 .format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm")));
         model.addAttribute("returnDate", dateFeedback);
     }
 
-    private void prepareEquipmentForm(Model model) {
+    private void prepareSelectedRooms(Model model, ReservationForm form) {
+        Set<Long> selectedIds = form.getRoomIds();
+        model.addAttribute("selectedRooms", roomService.search("", 0).stream()
+                .filter(room -> selectedIds.contains(room.id()))
+                .toList());
+    }
+
+    private void prepareEquipmentForm(Model model, EquipmentReservationForm form) {
+        LocalDateTime minimum = reservationService.now();
         model.addAttribute("equipment", reservationService.bookableEquipment());
-        model.addAttribute("minimumDateTime", reservationService.now()
-                .format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm")));
+        model.addAttribute("minimumDate", minimum.toLocalDate());
+        model.addAttribute("minimumTime", minimum.toLocalTime()
+                .format(java.time.format.DateTimeFormatter.ofPattern("HH:mm")));
     }
 
     private void prepareSelectedTimeSlot(Model model, Long roomId, LocalDateTime startDate, LocalDateTime endDate) {

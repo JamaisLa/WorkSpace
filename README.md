@@ -10,16 +10,16 @@ WorkSpace manages a company's meeting rooms, equipment, and reservations.
 ## Reservations
 
 - An employee can reserve a room with or without mobile equipment, or reserve mobile equipment on its own. Reservations for the same room or equipment cannot overlap.
-- For a room reservation, the organizer can invite registered users through the application. The participant count must include all selected invitees. It may also include people without an account and must not exceed the room capacity.
+- For a room reservation, the organizer can select multiple rooms for the same time slot and invite registered users through the application. The participant count must include all selected invitees and must not exceed the rooms' combined capacity.
 - Before a room reservation starts, its organizer can edit it. A reservation can be cancelled before it ends, removed from history after it ends, or downloaded as an `.ics` calendar file. Invitees can view its details but cannot edit it.
 - The notification center groups invitations, cancellations, and changes to the time slot, room, or subject. Changes to equipment alone do not generate an update notification.
 - After a reservation ends, the organizer can submit a rating from 1 to 5 with an optional comment and issue report, or choose not to provide feedback. Recorded feedback decisions are archived when a reservation is deleted.
 
 ## Resource administration
 
-- A room's capacity cannot be reduced below the participant count of any current or upcoming reservation.
+- A room's capacity cannot be reduced if doing so would make the combined capacity insufficient for a current or upcoming reservation.
 - Before deleting a room, the administrator must reassign its fixed or maintained equipment. Mobile equipment that is not under maintenance is detached from the room and kept in the inventory.
-- Deleting a room or equipment also deletes its related reservations. Only organizers and invitees of reservations that have not started receive a resource-deletion notification.
+- Deleting a room removes only that room from its reservations; the reservations stay. If it was the last room, the organizer can choose a replacement before the reservation starts. Deleting equipment still deletes reservations that reserve it. Affected participants are notified about upcoming reservations.
 
 ## Room REST API
 

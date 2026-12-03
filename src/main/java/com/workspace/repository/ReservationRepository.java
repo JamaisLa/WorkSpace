@@ -40,7 +40,8 @@ public interface ReservationRepository extends JpaRepository<Reservation, Long> 
     List<Reservation> findAllByEmployeeIdOrderByStartDateDesc(Long employeeId);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
-    List<Reservation> findAllByRoomIdOrderById(Long roomId);
+    @Query("select distinct reservation from Reservation reservation join reservation.rooms room where room.id = :roomId order by reservation.id")
+    List<Reservation> findAllByRoomIdOrderById(@Param("roomId") Long roomId);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("""
@@ -53,14 +54,19 @@ public interface ReservationRepository extends JpaRepository<Reservation, Long> 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     Optional<Reservation> findForUpdateByIdAndEmployeeLoginIdentifierIgnoreCase(Long id, String identifier);
 
-    long countByRoomId(Long roomId);
+    @Query("select count(distinct reservation) from Reservation reservation join reservation.rooms room where room.id = :roomId")
+    long countByRoomId(@Param("roomId") Long roomId);
 
+    @EntityGraph(attributePaths = "rooms")
+    List<Reservation> findAllByRoomsIdAndEndDateAfter(Long roomId, LocalDateTime instant);
+
+    @Query("select count(reservation) > 0 from Reservation reservation join reservation.rooms room where room.id = :roomId and reservation.endDate > :instant and reservation.participantCount > :capacity")
     boolean existsByRoomIdAndEndDateAfterAndParticipantCountGreaterThan(
-            Long roomId, LocalDateTime instant, int capacity);
+            @Param("roomId") Long roomId, @Param("instant") LocalDateTime instant, @Param("capacity") int capacity);
 
     long countByEquipmentId(Long equipmentId);
 
-    @Query("select count(distinct reservation.room.id) from Reservation reservation "
+    @Query("select count(distinct room.id) from Reservation reservation join reservation.rooms room "
             + "where reservation.startDate <= :instant and reservation.endDate > :instant")
     long countOccupiedRooms(@Param("instant") LocalDateTime instant);
 
@@ -68,17 +74,19 @@ public interface ReservationRepository extends JpaRepository<Reservation, Long> 
 
     List<Reservation> findAllByOrderByStartDateAsc();
 
-    @EntityGraph(attributePaths = {"feedback", "room", "employee", "equipment"})
+    @EntityGraph(attributePaths = {"feedback", "rooms", "employee", "equipment"})
     List<Reservation> findAllByOrderByEndDateDescIdDesc();
 
     List<Reservation> findAllByStartDateLessThanAndEndDateGreaterThanOrderByStartDateAsc(
             LocalDateTime end, LocalDateTime start);
 
+    @Query("select count(reservation) > 0 from Reservation reservation join reservation.rooms room where room.id = :roomId and reservation.startDate < :endDate and reservation.endDate > :startDate")
     boolean existsByRoomIdAndStartDateLessThanAndEndDateGreaterThan(
-            Long roomId, LocalDateTime endDate, LocalDateTime startDate);
+            @Param("roomId") Long roomId, @Param("endDate") LocalDateTime endDate, @Param("startDate") LocalDateTime startDate);
 
+    @Query("select count(reservation) > 0 from Reservation reservation join reservation.rooms room where room.id = :roomId and reservation.startDate < :endDate and reservation.endDate > :startDate and reservation.id <> :reservationId")
     boolean existsByRoomIdAndStartDateLessThanAndEndDateGreaterThanAndIdNot(
-            Long roomId, LocalDateTime endDate, LocalDateTime startDate, Long reservationId);
+            @Param("roomId") Long roomId, @Param("endDate") LocalDateTime endDate, @Param("startDate") LocalDateTime startDate, @Param("reservationId") Long reservationId);
 
     boolean existsByEquipmentIdAndStartDateLessThanAndEndDateGreaterThan(
             Long equipmentId, LocalDateTime endDate, LocalDateTime startDate);

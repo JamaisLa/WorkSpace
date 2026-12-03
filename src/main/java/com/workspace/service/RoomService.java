@@ -6,6 +6,7 @@ import com.workspace.dto.RoomStatistics;
 import com.workspace.model.EquipmentStatus;
 import com.workspace.model.Equipment;
 import com.workspace.model.EquipmentMobility;
+import com.workspace.model.Employee;
 import com.workspace.model.Reservation;
 import com.workspace.model.Room;
 import com.workspace.repository.EquipmentRepository;
@@ -21,6 +22,8 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.LinkedHashSet;
+import java.util.Set;
 
 @Service
 @Validated
@@ -31,17 +34,15 @@ public class RoomService {
     private final ReservationRepository reservationRepository;
     private final EquipmentRepository equipmentRepository;
     private final ReservationNotificationService reservationNotifications;
-    private final FeedbackJournalService feedbackJournal;
     private final ReservationService scheduleService;
 
     public RoomService(RoomRepository roomRepository, ReservationRepository reservationRepository,
                         EquipmentRepository equipmentRepository, ReservationNotificationService reservationNotifications,
-                        FeedbackJournalService feedbackJournal, ReservationService scheduleService) {
+                        ReservationService scheduleService) {
         this.roomRepository = roomRepository;
         this.reservationRepository = reservationRepository;
         this.equipmentRepository = equipmentRepository;
         this.reservationNotifications = reservationNotifications;
-        this.feedbackJournal = feedbackJournal;
         this.scheduleService = scheduleService;
     }
 
@@ -83,11 +84,13 @@ public class RoomService {
     public void update(Long id, @NotNull @Valid RoomForm form) {
         Room room = roomRepository.findForReservationById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Salle introuvable"));
-        if (form.getCapacity() < room.getCapacity()
-                && reservationRepository.existsByRoomIdAndEndDateAfterAndParticipantCountGreaterThan(
-                        id, scheduleService.now(), form.getCapacity())) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT,
-                    "Cette capacité est insuffisante pour au moins une réservation en cours ou à venir.");
+        if (form.getCapacity() < room.getCapacity()) {
+            boolean insufficient = reservationRepository.findAllByRoomsIdAndEndDateAfter(id, scheduleService.now())
+                    .stream().anyMatch(reservation -> reservation.getParticipantCount() > reservation.getRooms().stream()
+                            .mapToInt(selected -> selected.getId().equals(id) ? form.getCapacity() : selected.getCapacity())
+                            .sum());
+            if (insufficient) throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Cette capacité rendrait insuffisante la capacité totale d’au moins une réservation en cours ou à venir.");
         }
         room.setName(form.getName());
         room.setCapacity(form.getCapacity());
@@ -104,13 +107,18 @@ public class RoomService {
                     "Réaffectez les équipements fixes ou en maintenance avant de supprimer cette salle.");
         }
         List<Reservation> reservations = reservationRepository.findAllByRoomIdOrderById(id);
-        String message = "Un administrateur a supprimé la salle « " + room.getName()
-                + " ». La réservation a été annulée.";
         reservations.forEach(reservation -> {
-            feedbackJournal.archive(reservation);
-            reservationNotifications.notifyResourceDeletion(reservation, message);
+            reservation.getRooms().remove(room);
+            if (reservation.getStartDate().isAfter(scheduleService.now())) {
+                Set<Employee> recipients = new LinkedHashSet<>(reservation.getInvitees());
+                recipients.add(reservation.getEmployee());
+                String message = "La salle « " + room.getName() + " » a été supprimée de la réservation."
+                        + (reservation.getRooms().isEmpty() && !reservation.isEquipmentOnlyReservation()
+                        ? " La réservation est conservée, mais aucune salle ne lui est associée. Choisissez une nouvelle salle pour la rétablir."
+                        : " Les autres salles de la réservation sont conservées.");
+                reservationNotifications.notifyUpdate(reservation, recipients, message);
+            }
         });
-        reservationRepository.deleteAll(reservations);
         reservationRepository.flush();
         equipment.forEach(item -> {
             item.setRoom(null);

@@ -36,7 +36,10 @@ public class InvitationService {
         return reservations.findAllByInviteesLoginIdentifierIgnoreCaseOrderByStartDateDesc(recipient)
                 .stream()
                 .map(reservation -> new Notification(reservation.getId(), reservation.getSubject(),
-                        reservation.getRoom().getName(), fullName(reservation.getEmployee()),
+                reservation.getRooms().isEmpty() && !reservation.isEquipmentOnlyReservation()
+                        ? "Salle supprimée — à réattribuer" : reservation.getRooms().stream()
+                        .map(com.workspace.model.Room::getName).sorted()
+                        .collect(java.util.stream.Collectors.joining(", ")), fullName(reservation.getEmployee()),
                         reservation.getStartDate(), reservation.getEndDate(),
                         reservation.getReadInvitations().stream().noneMatch(employee ->
                                 employee.getLoginIdentifier().equalsIgnoreCase(recipient))))

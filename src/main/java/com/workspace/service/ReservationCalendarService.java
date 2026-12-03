@@ -37,8 +37,9 @@ public class ReservationCalendarService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Réservation introuvable."));
 
         String description = new StringBuilder()
-                .append(reservation.getRoom() == null ? "Réservation d’équipement" : "Salle : " + reservation.getRoom().getName())
-                .append(reservation.getRoom() == null ? "" : "\nParticipants : " + reservation.getParticipantCount())
+                .append(reservation.isEquipmentOnlyReservation() ? "Réservation d’équipement"
+                        : reservation.getRooms().isEmpty() ? "Salle supprimée — à réattribuer" : "Salles : " + roomNames(reservation))
+                .append(reservation.isEquipmentOnlyReservation() ? "" : "\nParticipants : " + reservation.getParticipantCount())
                 .append(reservation.getEquipment().isEmpty() ? "" : "\nÉquipements : "
                         + reservation.getEquipment().stream().map(equipment -> equipment.getName())
                         .sorted().collect(Collectors.joining(", ")))
@@ -57,13 +58,18 @@ public class ReservationCalendarService {
         addAddLine(content, "DTEND:" + formatUtc(reservation.getEndDate()));
         addAddLine(content, "SUMMARY:" + escape(reservation.getSubject()));
         addAddLine(content, "DESCRIPTION:" + escape(description));
-        if (reservation.getRoom() != null) {
-            addAddLine(content, "LOCATION:" + escape(reservation.getRoom().getName()));
+        if (!reservation.getRooms().isEmpty()) {
+            addAddLine(content, "LOCATION:" + escape(roomNames(reservation)));
         }
         addAddLine(content, "STATUS:CONFIRMED");
         addAddLine(content, "END:VEVENT");
         addAddLine(content, "END:VCALENDAR");
         return content.toString();
+    }
+
+    private String roomNames(Reservation reservation) {
+        return reservation.getRooms().stream().map(com.workspace.model.Room::getName).sorted()
+                .collect(java.util.stream.Collectors.joining(", "));
     }
 
     private String formatUtc(LocalDateTime date) {

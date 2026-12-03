@@ -22,30 +22,32 @@
         </div>
         <section th:if="${selectedTimeSlot}" class="grid gap-2 rounded-ws-control border border-ws-line bg-ws-canvas p-ws-lg">
             <h2 class="ws-section-title">Créneau sélectionné</h2>
-            <p><span class="font-medium" th:text="${selectedRoom.name}"></span>
-                <span class="text-ws-muted" th:text="${' · ' + selectedRoom.capacity + ' places'}"></span></p>
             <p class="text-ws-muted" th:text="${selectedStartDate + ' – ' + selectedEndDate}"></p>
-            <input type="hidden" th:field="*{roomId}">
             <input type="hidden" th:field="*{startDate}">
             <input type="hidden" th:field="*{endDate}">
-            <p th:errors="*{roomId}" class="ws-field-error"></p>
             <p th:errors="*{startDate}" class="ws-field-error"></p>
             <p th:errors="*{endDate}" class="ws-field-error"></p>
         </section>
+<section class="grid gap-2 rounded-ws-control border border-ws-line bg-ws-canvas p-ws-lg">
+<h2 class="ws-section-title">Salles choisies</h2>
+<ul th:if="${!#lists.isEmpty(selectedRooms)}" class="grid gap-1">
+<li th:each="room : ${selectedRooms}">
+<span class="font-medium" th:text="${room.name}"></span>
+<span class="text-ws-muted" th:text="${' · ' + room.capacity + ' places'}"></span>
+</li>
+</ul>
+<p th:if="${#lists.isEmpty(selectedRooms)}" class="text-ws-muted">Aucune salle sélectionnée. Choisissez vos salles dans les disponibilités.</p>
+<input th:each="roomId : ${reservationForm.roomIds}" type="hidden" name="roomIds" th:value="${roomId}">
+<p th:errors="*{roomIds}" class="ws-field-error"></p>
+<a th:if="${editing}" class="ws-link-inline"
+   th:href="@{/reservations/disponibilites(reservationId=${reservationId},date=${returnDate})}">Modifier la sélection dans les disponibilités</a>
+<a th:unless="${editing}" class="ws-link-inline"
+   th:href="@{/reservations/disponibilites(date=${returnDate})}">Modifier la sélection dans les disponibilités</a>
+</section>
         <div>
             <label for="subject" class="ws-label">Nom de la réunion</label>
             <input id="subject" th:field="*{subject}" class="ws-field" th:errorclass="ws-field-invalid" maxlength="200" required>
             <p th:errors="*{subject}" class="ws-field-error"></p>
-        </div>
-        <div th:if="${!selectedTimeSlot and !editing}">
-            <label for="roomId" class="ws-label">Salle</label>
-            <select id="roomId" th:field="*{roomId}" class="ws-field" th:errorclass="ws-field-invalid" required>
-                <option value="">Choisir une salle</option>
-                <option th:each="room : ${rooms}" th:value="${room.id}"
-                        th:text="${room.name + ' (' + room.capacity + ' places)'}">
-                </option>
-            </select>
-            <p th:errors="*{roomId}" class="ws-field-error"></p>
         </div>
         <div th:if="${!selectedTimeSlot and !editing}" class="grid gap-4 sm:grid-cols-2">
             <div>
@@ -62,7 +64,8 @@
             </div>
         </div>
         <div th:if="${!selectedTimeSlot and editing}" role="alert" class="ws-alert">
-            Sélectionnez un créneau complet dans les disponibilités.
+            Sélectionnez un créneau complet dans les <a class="ws-link-inline"
+                th:href="@{/reservations/disponibilites(reservationId=${reservationId})}">disponibilités</a>.
         </div>
         <div>
             <label for="participantCount" class="ws-label">Nombre de participants</label>
@@ -107,13 +110,20 @@
         </fieldset>
         <fieldset class="grid gap-3">
             <legend class="ws-label">Équipements mobiles (facultatif)</legend>
-            <p class="text-ws-small text-ws-muted">Seuls les équipements mobiles hors maintenance sont proposés ; leur disponibilité dépend du créneau choisi.</p>
+<p class="text-ws-small text-ws-muted">Les équipements réservés sur ce créneau sont signalés et ne peuvent pas être sélectionnés.</p>
             <p th:if="${#lists.isEmpty(equipment)}" class="text-ws-small text-ws-muted">Aucun équipement réservable.</p>
             <label th:each="equipment : ${equipment}"
-                   class="flex items-center gap-3 rounded-ws-control border border-ws-line px-4 py-3 hover:bg-ws-raised">
-                <input type="checkbox" th:field="*{equipmentIds}" th:value="${equipment.id}"
+ th:classappend="${unavailableEquipmentIds.contains(equipment.id)} ? 'cursor-not-allowed opacity-60' : 'hover:bg-ws-raised'"
+ class="flex items-center gap-3 rounded-ws-control border border-ws-line px-4 py-3">
+<input type="checkbox" th:field="*{equipmentIds}" th:value="${equipment.id}"
+ th:disabled="${unavailableEquipmentIds.contains(equipment.id)}"
                        class="size-4 accent-ws-accent focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ws-accent">
-                <span class="font-medium" th:text="${equipment.name}"></span>
+<span class="grid gap-1">
+<span class="font-medium" th:text="${equipment.name}"></span>
+<span th:if="${hasEquipmentPeriod and unavailableEquipmentIds.contains(equipment.id)}" class="text-ws-small text-ws-muted">Déjà réservé sur ce créneau</span>
+<span th:if="${hasEquipmentPeriod and !unavailableEquipmentIds.contains(equipment.id)}" class="text-ws-small text-ws-muted">Disponible sur ce créneau</span>
+<span th:unless="${hasEquipmentPeriod}" class="text-ws-small text-ws-muted">Disponibilité affichée après sélection du créneau</span>
+</span>
             </label>
         </fieldset>
         <div class="ws-actions border-t border-ws-line pt-6">

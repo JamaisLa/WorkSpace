@@ -125,11 +125,11 @@ public class RoomController {
     @PostMapping("/{id}/supprimer")
     public String delete(@PathVariable Long id, RedirectAttributes redirect) {
         try {
-            long deletedReservations = roomService.delete(id);
-            String message = deletedReservations == 1
-                    ? "La salle et sa réservation associée ont été supprimées."
-                    : deletedReservations > 1
-                    ? "La salle et ses " + deletedReservations + " réservations associées ont été supprimées."
+            long affectedReservations = roomService.delete(id);
+            String message = affectedReservations == 1
+                    ? "La salle a été supprimée et retirée de la réservation associée, qui a été conservée."
+                    : affectedReservations > 1
+                    ? "La salle a été supprimée et retirée de " + affectedReservations + " réservations, qui ont été conservées."
                     : "La salle a été supprimée.";
             redirect.addFlashAttribute("success", message
                     + " Les équipements liés sont conservés dans l’inventaire sans salle associée.");

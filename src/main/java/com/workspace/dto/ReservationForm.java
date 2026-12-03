@@ -2,6 +2,7 @@ package com.workspace.dto;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -11,9 +12,8 @@ import java.util.LinkedHashSet;
 import java.util.Set;
 
 public class ReservationForm {
-    @NotNull(message = "Choisissez une salle.")
-    @Positive(message = "Choisissez une salle valide.")
-    private Long roomId;
+    @NotEmpty(message = "Choisissez au moins une salle.")
+    private Set<@NotNull @Positive Long> roomIds = new LinkedHashSet<>();
 
     @NotBlank(message = "Renseignez l’objet de la réservation.")
     @Size(max = 200, message = "L’objet ne peut pas dépasser 200 caractères.")
@@ -40,8 +40,10 @@ public class ReservationForm {
         this.participantIds = participantIds == null ? new LinkedHashSet<>() : new LinkedHashSet<>(participantIds);
     }
 
-    public Long getRoomId() { return roomId; }
-    public void setRoomId(Long roomId) { this.roomId = roomId; }
+    public Set<Long> getRoomIds() { return roomIds; }
+    public void setRoomIds(Set<Long> roomIds) { this.roomIds = roomIds == null ? new LinkedHashSet<>() : new LinkedHashSet<>(roomIds); }
+    public Long getRoomId() { return roomIds.stream().findFirst().orElse(null); }
+    public void setRoomId(Long roomId) { this.roomIds = roomId == null ? new LinkedHashSet<>() : new LinkedHashSet<>(Set.of(roomId)); }
     public String getSubject() { return subject; }
     public void setSubject(String subject) { this.subject = subject == null ? null : subject.strip(); }
     public LocalDateTime getStartDate() { return startDate; }

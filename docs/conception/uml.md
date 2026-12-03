@@ -38,7 +38,8 @@ classDiagram
     }
     class Reservation {
         -Long id
-        -Room room
+        -Set~Room~ rooms
+        -boolean equipmentOnlyReservation
         -Employee employee
         -LocalDateTime startDate
         -LocalDateTime endDate
@@ -95,7 +96,7 @@ classDiagram
     Reservation "0..*" --> "1" Employee : organizer
     Reservation "0..*" --> "0..*" Employee : invitees
     Reservation "0..*" --> "0..*" Employee : read invitations
-    Reservation "0..*" --> "0..1" Room : room
+    Reservation "0..*" --> "1..*" Room : rooms
     Reservation "0..*" --> "0..*" Equipment : equipment
     Reservation "1" *-- "1" ReservationFeedback : feedback
     Equipment "0..*" --> "0..1" Room : room
@@ -107,7 +108,7 @@ classDiagram
     ReservationFeedback ..> Status
 ```
 
-`Status` is declared inside `ReservationFeedback`. A reservation without a room must reserve at least one equipment item. Only invitees can have a read-invitation record. Archived feedback is stored in a SQL table by `FeedbackJournalService`, rather than in a live domain entity. The [conceptual data model](mcd.md) describes the archive and retention rules.
+`Status` is declared inside `ReservationFeedback`. An equipment-only reservation must reserve at least one equipment item. If deleting a room leaves a room reservation without rooms, it remains a room reservation marked for reassignment. Only invitees can have a read-invitation record. Archived feedback is stored in a SQL table by `FeedbackJournalService`, rather than in a live domain entity. The [conceptual data model](mcd.md) describes the archive and retention rules.
 
 ## Application dependencies
 
@@ -166,7 +167,6 @@ classDiagram
     RoomService ..> ReservationRepository
     RoomService ..> EquipmentRepository
     RoomService ..> ReservationNotificationService
-    RoomService ..> FeedbackJournalService
     RoomService ..> ReservationService
 ```
 
@@ -208,7 +208,6 @@ classDiagram
     RoomService ..> ReservationRepository
     RoomService ..> EquipmentRepository
     RoomService ..> ReservationNotificationService
-    RoomService ..> FeedbackJournalService
     RoomService ..> ReservationService
     EquipmentService ..> EquipmentRepository
     EquipmentService ..> EquipmentTypeRepository

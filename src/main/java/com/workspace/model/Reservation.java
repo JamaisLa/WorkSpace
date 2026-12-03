@@ -29,9 +29,14 @@ public class Reservation {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "salle_id")
-    private Room room;
+    @ManyToMany(fetch = FetchType.LAZY)
+    @JoinTable(name = "reservation_salle",
+            joinColumns = @JoinColumn(name = "reservation_id"),
+            inverseJoinColumns = @JoinColumn(name = "salle_id"))
+    private Set<Room> rooms = new LinkedHashSet<>();
+
+    @Column(name = "equipement_seul")
+    private Boolean equipmentOnlyReservation;
 
     @NotNull
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
@@ -81,7 +86,8 @@ public class Reservation {
 
     public Reservation(Room room, Employee employee, LocalDateTime startDate, LocalDateTime endDate,
                        String subject, int participantCount, Set<Equipment> equipment) {
-        this.room = room;
+        setRoom(room);
+        this.equipmentOnlyReservation = room == null;
         this.employee = employee;
         this.startDate = startDate;
         this.endDate = endDate;
@@ -100,11 +106,24 @@ public class Reservation {
     }
 
     public Room getRoom() {
-        return room;
+        return rooms.stream().findFirst().orElse(null);
     }
 
     public void setRoom(Room room) {
-        this.room = room;
+        this.rooms.clear();
+        if (room != null) this.rooms.add(room);
+    }
+
+    public Set<Room> getRooms() {
+        return rooms;
+    }
+
+    public boolean isEquipmentOnlyReservation() {
+        return Boolean.TRUE.equals(equipmentOnlyReservation);
+    }
+
+    public void setRooms(Set<Room> rooms) {
+        this.rooms = rooms == null ? new LinkedHashSet<>() : new LinkedHashSet<>(rooms);
     }
 
     public Employee getEmployee() {
