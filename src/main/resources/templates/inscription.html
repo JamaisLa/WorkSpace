@@ -9,21 +9,21 @@
 <body class="ws-body">
 <th:block th:replace="~{fragments/navigation :: header(false, 'inscription')}"></th:block>
 
-<main id="contenu" tabindex="-1" class="ws-page max-w-ws-form">
+<main id="content" tabindex="-1" class="ws-page max-w-ws-form">
     <h1 class="ws-page-title">Créer un compte employé</h1>
-    <form class="ws-panel grid gap-ws-lg p-ws-lg sm:p-ws-xl" th:action="@{/inscription}" th:object="${inscription}" method="post">
+    <form class="ws-panel grid gap-ws-lg p-ws-lg sm:p-ws-xl" th:action="@{/inscription}" th:object="${registrationForm}" method="post">
         <p role="alert" class="ws-alert" th:if="${#fields.hasGlobalErrors()}" th:each="error : ${#fields.globalErrors()}" th:text="${error}"></p>
         <div>
-            <label class="ws-label" for="nom">Nom</label>
-            <input class="ws-field" id="nom" th:field="*{nom}" th:errorclass="ws-field-invalid"
-                   th:attr="aria-invalid=${#fields.hasErrors('nom')},aria-describedby=${#fields.hasErrors('nom') ? 'nom-error' : null}" autocomplete="family-name" required>
-            <p id="nom-error" class="ws-field-error" th:errors="*{nom}"></p>
+            <label class="ws-label" for="name">Nom</label>
+            <input class="ws-field" id="name" th:field="*{name}" th:errorclass="ws-field-invalid"
+                   th:attr="aria-invalid=${#fields.hasErrors('name')},aria-describedby=${#fields.hasErrors('name') ? 'name-error' : null}" autocomplete="family-name" required>
+            <p id="name-error" class="ws-field-error" th:errors="*{name}"></p>
         </div>
         <div>
-            <label class="ws-label" for="prenom">Prénom</label>
-            <input class="ws-field" id="prenom" th:field="*{prenom}" th:errorclass="ws-field-invalid"
-                   th:attr="aria-invalid=${#fields.hasErrors('prenom')},aria-describedby=${#fields.hasErrors('prenom') ? 'prenom-error' : null}" autocomplete="given-name" required>
-            <p id="prenom-error" class="ws-field-error" th:errors="*{prenom}"></p>
+            <label class="ws-label" for="firstName">Prénom</label>
+            <input class="ws-field" id="firstName" th:field="*{firstName}" th:errorclass="ws-field-invalid"
+                   th:attr="aria-invalid=${#fields.hasErrors('firstName')},aria-describedby=${#fields.hasErrors('firstName') ? 'firstName-error' : null}" autocomplete="given-name" required>
+            <p id="firstName-error" class="ws-field-error" th:errors="*{firstName}"></p>
         </div>
         <div>
             <label class="ws-label" for="email">Email</label>
@@ -32,18 +32,18 @@
             <p id="email-error" class="ws-field-error" th:errors="*{email}"></p>
         </div>
         <div>
-            <label class="ws-label" for="telephone">Téléphone</label>
-            <input class="ws-field" id="telephone" type="tel" th:field="*{telephone}" th:errorclass="ws-field-invalid"
-                   th:attr="aria-invalid=${#fields.hasErrors('telephone')},aria-describedby=${#fields.hasErrors('telephone') ? 'telephone-error' : null}"
+            <label class="ws-label" for="phone">Téléphone</label>
+            <input class="ws-field" id="phone" type="tel" th:field="*{phone}" th:errorclass="ws-field-invalid"
+                   th:attr="aria-invalid=${#fields.hasErrors('phone')},aria-describedby=${#fields.hasErrors('phone') ? 'phone-error' : null}"
                    autocomplete="tel" maxlength="30" pattern="\+?[0-9]+(?:[ .\-][0-9]+)*"
                    title="Utilisez des chiffres, éventuellement précédés de + et séparés par des espaces, des points ou des tirets.">
-            <p id="telephone-error" class="ws-field-error" th:errors="*{telephone}"></p>
+            <p id="phone-error" class="ws-field-error" th:errors="*{phone}"></p>
         </div>
         <div>
-            <label class="ws-label" for="motDePasse">Mot de passe (8 caractères minimum)</label>
-            <input class="ws-field" id="motDePasse" type="password" th:field="*{motDePasse}" th:errorclass="ws-field-invalid"
-                   th:attr="aria-invalid=${#fields.hasErrors('motDePasse')},aria-describedby=${#fields.hasErrors('motDePasse') ? 'motDePasse-error' : null}" autocomplete="new-password" minlength="8" required>
-            <p id="motDePasse-error" class="ws-field-error" th:errors="*{motDePasse}"></p>
+            <label class="ws-label" for="password">Mot de passe (8 caractères minimum)</label>
+            <input class="ws-field" id="password" type="password" th:field="*{password}" th:errorclass="ws-field-invalid"
+                   th:attr="aria-invalid=${#fields.hasErrors('password')},aria-describedby=${#fields.hasErrors('password') ? 'password-error' : null}" autocomplete="new-password" minlength="8" required>
+            <p id="password-error" class="ws-field-error" th:errors="*{password}"></p>
         </div>
         <div>
             <label class="ws-label" for="confirmation">Confirmer le mot de passe</label>

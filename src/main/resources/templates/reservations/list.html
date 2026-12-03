@@ -9,20 +9,20 @@
 <body class="ws-body">
 <th:block th:replace="~{fragments/navigation :: header(true, 'reservations')}"></th:block>
 
-<main id="contenu" tabindex="-1" class="ws-page">
+<main id="content" tabindex="-1" class="ws-page">
     <div class="ws-page-heading">
         <div>
             <h1 class="ws-page-title">Mes réservations</h1>
-            <p class="mt-3 text-ws-muted" th:text="${equipementsSeuls ? 'Consultez vos réservations de matériel.' : 'Consultez vos réservations de salles.'}"></p>
+            <p class="mt-3 text-ws-muted" th:text="${equipmentOnly ? 'Consultez vos réservations de matériel.' : 'Consultez vos réservations de salles.'}"></p>
         </div>
     </div>
     <nav class="flex flex-wrap gap-ws-sm" aria-label="Type de réservations">
         <a th:href="@{/reservations}"
-           th:class="${equipementsSeuls ? 'ws-pill ws-pill-secondary' : 'ws-pill ws-pill-primary'}"
-           th:attr="aria-current=${equipementsSeuls ? null : 'page'}">Salles</a>
+           th:class="${equipmentOnly ? 'ws-pill ws-pill-secondary' : 'ws-pill ws-pill-primary'}"
+           th:attr="aria-current=${equipmentOnly ? null : 'page'}">Salles</a>
         <a th:href="@{/reservations(type='equipements')}"
-           th:class="${equipementsSeuls ? 'ws-pill ws-pill-primary' : 'ws-pill ws-pill-secondary'}"
-           th:attr="aria-current=${equipementsSeuls ? 'page' : null}">Équipements</a>
+           th:class="${equipmentOnly ? 'ws-pill ws-pill-primary' : 'ws-pill ws-pill-secondary'}"
+           th:attr="aria-current=${equipmentOnly ? 'page' : null}">Équipements</a>
     </nav>
     <p th:if="${success}" th:text="${success}" role="status" class="ws-status"></p>
     <section class="ws-panel overflow-clip" th:if="${!#lists.isEmpty(reservations)}" aria-label="Liste des réservations">
@@ -31,10 +31,10 @@
                 <thead role="rowgroup">
                 <tr role="row">
                     <th scope="col" role="columnheader">Objet</th>
-                    <th th:unless="${equipementsSeuls}" scope="col" role="columnheader">Salle</th>
+                    <th th:unless="${equipmentOnly}" scope="col" role="columnheader">Salle</th>
                     <th scope="col" role="columnheader">Début</th>
                     <th scope="col" role="columnheader">Fin</th>
-                    <th th:unless="${equipementsSeuls}" scope="col" role="columnheader">Participants</th>
+                    <th th:unless="${equipmentOnly}" scope="col" role="columnheader">Participants</th>
                     <th scope="col" role="columnheader">Équipements</th>
                     <th scope="col" role="columnheader">Action</th>
                 </tr>
@@ -42,44 +42,44 @@
                 <tbody role="rowgroup">
                 <th:block th:each="reservation, iterStat : ${reservations}">
                 <tr role="row" th:if="${iterStat.first}">
-                    <th th:attr="colspan=${equipementsSeuls ? 5 : 7}" scope="colgroup"
-                        th:text="${reservation.historique ? 'Historique' : 'À venir'}">À venir</th>
+                    <th th:attr="colspan=${equipmentOnly ? 5 : 7}" scope="colgroup"
+                        th:text="${reservation.history ? 'Historique' : 'À venir'}">À venir</th>
                 </tr>
-                <tr role="row" th:if="${reservation.historique and !iterStat.first and !reservations[iterStat.index - 1].historique}">
-                    <th th:attr="colspan=${equipementsSeuls ? 5 : 7}" scope="colgroup">Historique</th>
+                <tr role="row" th:if="${reservation.history and !iterStat.first and !reservations[iterStat.index - 1].history}">
+                    <th th:attr="colspan=${equipmentOnly ? 5 : 7}" scope="colgroup">Historique</th>
                 </tr>
                 <tr role="row">
                     <th scope="row" role="rowheader">
                         <a class="ws-link-inline" th:href="@{/reservations/{id}(id=${reservation.id})}"
-                           th:text="${reservation.objet}"></a>
+                           th:text="${reservation.subject}"></a>
                     </th>
-                    <td th:unless="${equipementsSeuls}" role="cell">
+                    <td th:unless="${equipmentOnly}" role="cell">
                         <span aria-hidden="true" class="ws-cell-label">Salle</span>
-                        <span th:text="${reservation.salle}"></span>
+                        <span th:text="${reservation.room}"></span>
                     </td>
                     <td role="cell">
                         <span aria-hidden="true" class="ws-cell-label">Début</span>
-                        <span th:text="${reservation.dateDebut}"></span>
+                        <span th:text="${reservation.startDate}"></span>
                     </td>
                     <td role="cell">
                         <span aria-hidden="true" class="ws-cell-label">Fin</span>
-                        <span th:text="${reservation.dateFin}"></span>
+                        <span th:text="${reservation.endDate}"></span>
                     </td>
-                    <td th:unless="${equipementsSeuls}" role="cell">
+                    <td th:unless="${equipmentOnly}" role="cell">
                         <span aria-hidden="true" class="ws-cell-label">Participants</span>
-                        <span th:text="${reservation.nombreParticipants == null ? '—' : reservation.nombreParticipants}"></span>
+                        <span th:text="${reservation.participantCount == null ? '—' : reservation.participantCount}"></span>
                     </td>
                     <td role="cell">
                         <span aria-hidden="true" class="ws-cell-label">Équipements</span>
                         <div class="min-w-0">
-                            <span th:if="${#lists.isEmpty(reservation.equipements)}">Aucun</span>
-                            <span th:unless="${#lists.isEmpty(reservation.equipements)}" th:text="${#strings.listJoin(reservation.equipements, ', ')}"></span>
+                            <span th:if="${#lists.isEmpty(reservation.equipment)}">Aucun</span>
+                            <span th:unless="${#lists.isEmpty(reservation.equipment)}" th:text="${#strings.listJoin(reservation.equipment, ', ')}"></span>
                         </div>
                     </td>
                     <td role="cell">
                         <span aria-hidden="true" class="ws-cell-label">Détails</span>
                         <a class="ws-pill ws-pill-secondary" th:href="@{/reservations/{id}(id=${reservation.id})}"
-                           th:attr="aria-label=${'Détails de la réservation : ' + reservation.objet}">Détails</a>
+                           th:attr="aria-label=${'Détails de la réservation : ' + reservation.subject}">Détails</a>
                     </td>
                 </tr>
                 </th:block>
@@ -87,21 +87,21 @@
             </table>
         </div>
     </section>
-    <section th:if="${reservationsInvitees != null and !#lists.isEmpty(reservationsInvitees)}"
+    <section th:if="${invitedReservations != null and !#lists.isEmpty(invitedReservations)}"
              class="grid gap-ws-sm">
         <h2 class="ws-section-title">Réservations auxquelles vous êtes invité</h2>
         <ul class="grid gap-ws-sm">
-            <li th:each="invitation : ${reservationsInvitees}" class="ws-panel grid gap-2 p-ws-lg">
+            <li th:each="invitation : ${invitedReservations}" class="ws-panel grid gap-2 p-ws-lg">
                 <a class="ws-link-inline font-medium" th:href="@{/reservations/invitations/{id}(id=${invitation.id})}"
-                   th:text="${invitation.objet}"></a>
-                <p th:text="|${invitation.salle} · ${#temporals.format(invitation.debut, 'dd/MM/yyyy HH:mm')}|"></p>
-                <p class="text-ws-muted" th:text="|Invité par ${invitation.organisateur}|"></p>
+                   th:text="${invitation.subject}"></a>
+                <p th:text="|${invitation.room} · ${#temporals.format(invitation.start, 'dd/MM/yyyy HH:mm')}|"></p>
+                <p class="text-ws-muted" th:text="|Invité par ${invitation.organizer}|"></p>
             </li>
         </ul>
     </section>
     <section th:if="${#lists.isEmpty(reservations)}" class="ws-panel grid justify-items-center gap-3 p-8 text-center">
         <h2 class="ws-section-title text-ws-ink">Aucune réservation pour le moment</h2>
-        <p class="text-ws-muted" th:text="${equipementsSeuls ? 'Vos réservations d’équipements apparaîtront ici.' : 'Vos réservations de salles apparaîtront ici.'}"></p>
+        <p class="text-ws-muted" th:text="${equipmentOnly ? 'Vos réservations d’équipements apparaîtront ici.' : 'Vos réservations de salles apparaîtront ici.'}"></p>
     </section>
 </main>
 

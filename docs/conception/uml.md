@@ -1,291 +1,232 @@
-# UML — WorkSpace
+# UML Diagrams — WorkSpace
 
-## Classes du domaine
+## Domain classes
 
-Les associations indiquent les cardinalités du modèle Java. Les accesseurs et les constructeurs sont omis.
+Associations show the cardinalities in the Java domain model. Getters, setters, and constructors are omitted unless they express a business action.
 
 ```mermaid
 classDiagram
     direction LR
-    class Employe {
+    class Employee {
         -Long id
-        -String nom
-        -String prenom
+        -String name
+        -String firstName
         -String email
-        -String identifiantConnexion
-        -String telephone
-        -String motDePasseHash
-        -RoleEmploye role
+        -String loginIdentifier
+        -String phone
+        -String passwordHash
+        -EmployeeRole role
     }
-    class Salle {
+    class Room {
         -Long id
-        -String nom
-        -int capacite
-        -String localisation
+        -String name
+        -int capacity
+        -String location
     }
-    class TypeEquipement {
+    class EquipmentType {
         -Long id
-        -String nom
+        -String name
     }
-    class Equipement {
+    class Equipment {
         -Long id
-        -String nom
+        -String name
         -String reference
-        -EtatEquipement etat
-        -MobiliteEquipement mobilite
+        -EquipmentStatus status
+        -EquipmentMobility mobility
+        -EquipmentType equipmentType
+        -Room room
     }
     class Reservation {
         -Long id
-        -String objet
-        -LocalDateTime dateDebut
-        -LocalDateTime dateFin
-        -int nombreParticipants
+        -Room room
+        -Employee employee
+        -LocalDateTime startDate
+        -LocalDateTime endDate
+        -String subject
+        -int participantCount
+        -Set~Equipment~ equipment
+        -Set~Employee~ invitees
+        -Set~Employee~ readInvitations
+        -ReservationFeedback feedback
     }
-    class RetourReservation {
+    class ReservationFeedback {
         -Long id
-        -Statut statut
-        -Integer note
-        -String commentaire
-        -String signalement
-        -LocalDateTime dateDecision
-        +soumettre(int note, String commentaire, String signalement, LocalDateTime date)
-        +ignorer(LocalDateTime date)
+        -Status status
+        -Integer rating
+        -String comment
+        -String issueReport
+        -LocalDateTime decisionDate
+        +submit(int rating, String comment, String issueReport, LocalDateTime date)
+        +ignore(LocalDateTime date)
     }
-    class NotificationReservation {
+    class ReservationNotification {
         -Long id
-        -String objet
+        -Employee recipient
+        -String subject
         -String message
-        -LocalDateTime debut
-        -boolean lue
-        -Boolean modification
-        +marquerLue()
+        -LocalDateTime start
+        -boolean read
+        -Boolean update
+        +markAsRead()
     }
-    class RoleEmploye {
+    class EmployeeRole {
         <<enumeration>>
-        EMPLOYE
+        EMPLOYEE
         ADMIN
     }
-    class EtatEquipement {
+    class EquipmentStatus {
         <<enumeration>>
-        DISPONIBLE
-        AFFECTE
+        AVAILABLE
+        ASSIGNED
         MAINTENANCE
     }
-    class MobiliteEquipement {
+    class EquipmentMobility {
         <<enumeration>>
-        FIXE
+        FIXED
         MOBILE
     }
-    class Statut {
+    class Status {
         <<enumeration>>
-        EN_ATTENTE
-        SOUMIS
-        SANS_RETOUR
+        PENDING
+        SUBMITTED
+        NO_FEEDBACK
     }
 
-    Reservation "0..*" --> "1" Employe : organisateur
-    Reservation "0..*" --> "0..*" Employe : invités
-    Reservation "0..*" --> "0..*" Employe : invitations lues
-    Reservation "0..*" --> "0..1" Salle : salle
-    Reservation "0..*" --> "0..*" Equipement : matériel réservé
-    Reservation "1" *-- "1" RetourReservation : retour
-    Equipement "0..*" --> "0..1" Salle : affectation
-    Equipement "0..*" --> "1" TypeEquipement : type
-    NotificationReservation "0..*" --> "1" Employe : destinataire
-    Employe ..> RoleEmploye
-    Equipement ..> EtatEquipement
-    Equipement ..> MobiliteEquipement
-    RetourReservation ..> Statut
+    Reservation "0..*" --> "1" Employee : organizer
+    Reservation "0..*" --> "0..*" Employee : invitees
+    Reservation "0..*" --> "0..*" Employee : read invitations
+    Reservation "0..*" --> "0..1" Room : room
+    Reservation "0..*" --> "0..*" Equipment : equipment
+    Reservation "1" *-- "1" ReservationFeedback : feedback
+    Equipment "0..*" --> "0..1" Room : room
+    Equipment "0..*" --> "1" EquipmentType : type
+    ReservationNotification "0..*" --> "1" Employee : recipient
+    Employee ..> EmployeeRole
+    Equipment ..> EquipmentStatus
+    Equipment ..> EquipmentMobility
+    ReservationFeedback ..> Status
 ```
 
-`Statut` est une énumération déclarée dans `RetourReservation`. Une réservation d’équipement seul possède au moins un équipement. Seuls les comptes invités peuvent figurer parmi les invitations lues. L’archive des retours est une table SQL alimentée par `JournalRetoursService`. Le [MCD](mcd.md) décrit sa structure et les règles de conservation.
+`Status` is declared inside `ReservationFeedback`. A reservation without a room must reserve at least one equipment item. Only invitees can have a read-invitation record. Archived feedback is stored in a SQL table by `FeedbackJournalService`, rather than in a live domain entity. The [conceptual data model](mcd.md) describes the archive and retention rules.
 
-## Dépendances applicatives
+## Application dependencies
 
-Les flèches représentent les dépendances directes déclarées dans les classes. Le premier diagramme couvre les réservations et les retours. Le second couvre les ressources et les comptes.
+The arrows below show direct dependencies between application classes. Framework classes and infrastructure configuration are omitted.
 
-### Réservations et retours
+### Reservations, invitations, and feedback
 
 ```mermaid
 classDiagram
     direction LR
-    class ReservationController {
-        <<controller>>
-    }
-    class InvitationController {
-        <<controller>>
-    }
-    class RetourReservationController {
-        <<controller>>
-    }
-    class NavigationModelAdvice {
-        <<controller>>
-    }
-    class ReservationService {
-        <<service>>
-    }
-    class ReservationCalendarService {
-        <<service>>
-    }
-    class InvitationService {
-        <<service>>
-    }
-    class RetourReservationService {
-        <<service>>
-    }
-    class JournalRetoursService {
-        <<service>>
-    }
-    class NotificationReservationService {
-        <<service>>
-    }
-    class SalleService {
-        <<service>>
-    }
-    class ReservationRepository {
-        <<interface>>
-    }
-    class SalleRepository {
-        <<interface>>
-    }
-    class EquipementRepository {
-        <<interface>>
-    }
-    class EmployeRepository {
-        <<interface>>
-    }
-    class NotificationReservationRepository {
-        <<interface>>
-    }
+    class ReservationController
+    class InvitationController
+    class ReservationFeedbackController
+    class NavigationModelAdvice
+    class ReservationService
+    class ReservationCalendarService
+    class InvitationService
+    class ReservationFeedbackService
+    class FeedbackJournalService
+    class ReservationNotificationService
+    class RoomService
+    class ReservationRepository
+    class RoomRepository
+    class EmployeeRepository
+    class EquipmentRepository
+    class ReservationNotificationRepository
+    class JdbcTemplate
 
     ReservationController ..> ReservationService
     ReservationController ..> ReservationCalendarService
-    ReservationController ..> SalleService
     ReservationController ..> InvitationService
-    ReservationController ..> RetourReservationService
+    ReservationController ..> ReservationFeedbackService
+    ReservationController ..> RoomService
     InvitationController ..> InvitationService
-    InvitationController ..> NotificationReservationService
-    RetourReservationController ..> RetourReservationService
-    RetourReservationController ..> JournalRetoursService
+    InvitationController ..> ReservationNotificationService
+    ReservationFeedbackController ..> ReservationFeedbackService
+    ReservationFeedbackController ..> FeedbackJournalService
     NavigationModelAdvice ..> InvitationService
-    NavigationModelAdvice ..> NotificationReservationService
+    NavigationModelAdvice ..> ReservationNotificationService
     ReservationService ..> ReservationRepository
-    ReservationService ..> SalleRepository
-    ReservationService ..> EmployeRepository
-    ReservationService ..> EquipementRepository
-    ReservationService ..> NotificationReservationService
-    ReservationService ..> JournalRetoursService
+    ReservationService ..> RoomRepository
+    ReservationService ..> EmployeeRepository
+    ReservationService ..> EquipmentRepository
+    ReservationService ..> ReservationNotificationService
+    ReservationService ..> FeedbackJournalService
     ReservationCalendarService ..> ReservationRepository
     InvitationService ..> ReservationRepository
     InvitationService ..> ReservationService
-    InvitationService ..> NotificationReservationService
-    RetourReservationService ..> ReservationRepository
-    RetourReservationService ..> ReservationService
-    JournalRetoursService ..> ReservationRepository
-    NotificationReservationService ..> NotificationReservationRepository
-    SalleService ..> SalleRepository
-    SalleService ..> ReservationRepository
-    SalleService ..> EquipementRepository
-    SalleService ..> NotificationReservationService
-    SalleService ..> JournalRetoursService
-    SalleService ..> ReservationService
+    InvitationService ..> ReservationNotificationService
+    ReservationFeedbackService ..> ReservationRepository
+    ReservationFeedbackService ..> ReservationService
+    FeedbackJournalService ..> ReservationRepository
+    FeedbackJournalService ..> JdbcTemplate
+    ReservationNotificationService ..> ReservationNotificationRepository
+    RoomService ..> RoomRepository
+    RoomService ..> ReservationRepository
+    RoomService ..> EquipmentRepository
+    RoomService ..> ReservationNotificationService
+    RoomService ..> FeedbackJournalService
+    RoomService ..> ReservationService
 ```
 
-### Ressources et comptes
+### Rooms, equipment, and accounts
 
 ```mermaid
 classDiagram
     direction LR
-    class SalleController {
-        <<controller>>
-    }
-    class SalleRestController {
-        <<controller>>
-    }
-    class EquipementController {
-        <<controller>>
-    }
-    class InscriptionController {
-        <<controller>>
-    }
-    class ProfilController {
-        <<controller>>
-    }
-    class SalleService {
-        <<service>>
-    }
-    class EquipementService {
-        <<service>>
-    }
-    class TypeEquipementService {
-        <<service>>
-    }
-    class InscriptionService {
-        <<service>>
-    }
-    class ProfilService {
-        <<service>>
-    }
-    class EmployeUserDetailsService {
-        <<service>>
-    }
-    class ReservationService {
-        <<service>>
-    }
-    class JournalRetoursService {
-        <<service>>
-    }
-    class NotificationReservationService {
-        <<service>>
-    }
-    class SalleRepository {
-        <<interface>>
-    }
-    class EquipementRepository {
-        <<interface>>
-    }
-    class TypeEquipementRepository {
-        <<interface>>
-    }
-    class ReservationRepository {
-        <<interface>>
-    }
-    class EmployeRepository {
-        <<interface>>
-    }
+    class RoomController
+    class RoomRestController
+    class EquipmentController
+    class RegistrationController
+    class ProfileController
+    class RoomService
+    class EquipmentService
+    class EquipmentTypeService
+    class RegistrationService
+    class ProfileService
+    class EmployeeUserDetailsService
+    class ReservationService
+    class FeedbackJournalService
+    class ReservationNotificationService
+    class RoomRepository
+    class EquipmentRepository
+    class EquipmentTypeRepository
+    class ReservationRepository
+    class EmployeeRepository
 
-    SalleController ..> SalleService
-    SalleController ..> ReservationService
-    SalleRestController ..> SalleService
-    EquipementController ..> EquipementService
-    EquipementController ..> TypeEquipementService
-    EquipementController ..> SalleService
-    InscriptionController ..> InscriptionService
-    ProfilController ..> ProfilService
-    ProfilController ..> EmployeUserDetailsService
-    SalleService ..> SalleRepository
-    SalleService ..> ReservationRepository
-    SalleService ..> EquipementRepository
-    SalleService ..> NotificationReservationService
-    SalleService ..> JournalRetoursService
-    SalleService ..> ReservationService
-    EquipementService ..> EquipementRepository
-    EquipementService ..> TypeEquipementRepository
-    EquipementService ..> SalleRepository
-    EquipementService ..> ReservationRepository
-    EquipementService ..> NotificationReservationService
-    EquipementService ..> JournalRetoursService
-    TypeEquipementService ..> TypeEquipementRepository
-    InscriptionService ..> EmployeRepository
-    ProfilService ..> EmployeRepository
-    EmployeUserDetailsService ..> EmployeRepository
+    RoomController ..> RoomService
+    RoomController ..> ReservationService
+    RoomRestController ..> RoomService
+    EquipmentController ..> EquipmentService
+    EquipmentController ..> EquipmentTypeService
+    EquipmentController ..> RoomService
+    RegistrationController ..> RegistrationService
+    ProfileController ..> ProfileService
+    ProfileController ..> EmployeeUserDetailsService
+    RoomService ..> RoomRepository
+    RoomService ..> ReservationRepository
+    RoomService ..> EquipmentRepository
+    RoomService ..> ReservationNotificationService
+    RoomService ..> FeedbackJournalService
+    RoomService ..> ReservationService
+    EquipmentService ..> EquipmentRepository
+    EquipmentService ..> EquipmentTypeRepository
+    EquipmentService ..> RoomRepository
+    EquipmentService ..> ReservationRepository
+    EquipmentService ..> ReservationNotificationService
+    EquipmentService ..> FeedbackJournalService
+    EquipmentTypeService ..> EquipmentTypeRepository
+    RegistrationService ..> EmployeeRepository
+    ProfileService ..> EmployeeRepository
+    EmployeeUserDetailsService ..> EmployeeRepository
     ReservationService ..> ReservationRepository
-    ReservationService ..> SalleRepository
-    ReservationService ..> EmployeRepository
-    ReservationService ..> EquipementRepository
-    ReservationService ..> NotificationReservationService
-    ReservationService ..> JournalRetoursService
-    JournalRetoursService ..> ReservationRepository
+    ReservationService ..> RoomRepository
+    ReservationService ..> EmployeeRepository
+    ReservationService ..> EquipmentRepository
+    ReservationService ..> ReservationNotificationService
+    ReservationService ..> FeedbackJournalService
+    FeedbackJournalService ..> ReservationRepository
 ```
 
-Le journal écrit ses archives via `JdbcTemplate`. L’export ICS est produit par `ReservationCalendarService`. Les DTO, les composants techniques de Spring et les contrôleurs de page sans dépendance métier sont omis.
+`FeedbackJournalService` writes archived decisions through `JdbcTemplate`. `ReservationCalendarService` generates ICS files. Page controllers without business dependencies, DTOs, and Spring components are not shown.

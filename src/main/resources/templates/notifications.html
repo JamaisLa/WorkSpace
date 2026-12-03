@@ -8,52 +8,52 @@
 </head>
 <body class="ws-body">
 <th:block th:replace="~{fragments/navigation :: header(true, 'notifications')}"></th:block>
-<main id="contenu" tabindex="-1" class="ws-page">
+<main id="content" tabindex="-1" class="ws-page">
     <div class="ws-page-heading">
         <h1 class="ws-page-title">Notifications</h1>
-        <form th:if="${notificationsNonLues}" method="post" th:action="@{/notifications/tout-lire}">
+        <form th:if="${hasUnreadNotifications}" method="post" th:action="@{/notifications/tout-lire}">
             <button type="submit" class="ws-pill ws-pill-secondary">Tout marquer comme lues</button>
         </form>
     </div>
-    <p th:if="${#lists.isEmpty(notifications) and #lists.isEmpty(suiviReservations)}">Vous n’avez aucune notification.</p>
-    <ul th:unless="${#lists.isEmpty(suiviReservations)}" class="grid gap-ws-sm" aria-label="Suivi des réservations">
-        <li th:each="suivi : ${suiviReservations}" class="ws-panel grid gap-2 p-ws-lg"
-            th:classappend="${!suivi.lue ? 'font-bold' : ''}">
+    <p th:if="${#lists.isEmpty(notifications) and #lists.isEmpty(reservationTracking)}">Vous n’avez aucune notification.</p>
+    <ul th:unless="${#lists.isEmpty(reservationTracking)}" class="grid gap-ws-sm" aria-label="Suivi des réservations">
+        <li th:each="tracking : ${reservationTracking}" class="ws-panel grid gap-2 p-ws-lg"
+            th:classappend="${!tracking.read ? 'font-bold' : ''}">
             <h2 class="flex items-center gap-2">
-                <span th:unless="${suivi.lue}" class="size-2 shrink-0 rounded-full bg-ws-accent" aria-hidden="true"></span>
-                <span th:unless="${suivi.lue}" class="sr-only">Notification non lue</span>
-                <span th:text="|${suivi.objet} · ${suivi.modification ? 'Modification' : 'Annulation'}|"></span>
+                <span th:unless="${tracking.read}" class="size-2 shrink-0 rounded-full bg-ws-accent" aria-hidden="true"></span>
+                <span th:unless="${tracking.read}" class="sr-only">Notification non lue</span>
+                <span th:text="|${tracking.subject} · ${tracking.update ? 'Modification' : 'Annulation'}|"></span>
             </h2>
-            <p th:text="${suivi.message}"></p>
+            <p th:text="${tracking.message}"></p>
             <p>
-                <span th:text="${suivi.modification ? 'Début de la réunion' : 'Créneau initial'}"></span>
-                <time th:datetime="${suivi.debut}"
-                      th:text="${#temporals.format(suivi.debut, 'dd/MM/yyyy HH:mm')}"></time>
+                <span th:text="${tracking.update ? 'Début de la réunion' : 'Créneau initial'}"></span>
+                <time th:datetime="${tracking.start}"
+                      th:text="${#temporals.format(tracking.start, 'dd/MM/yyyy HH:mm')}"></time>
             </p>
-            <form th:unless="${suivi.lue}" method="post" class="font-normal"
-                  th:action="@{/notifications/annulations/{id}/lire(id=${suivi.id})}">
+            <form th:unless="${tracking.read}" method="post" class="font-normal"
+                  th:action="@{/notifications/annulations/{id}/lire(id=${tracking.id})}">
                 <button type="submit" class="ws-pill ws-pill-secondary">Marquer comme lue</button>
             </form>
         </li>
     </ul>
     <ul th:unless="${#lists.isEmpty(notifications)}" class="grid gap-ws-sm">
         <li th:each="notification : ${notifications}" class="ws-panel grid gap-2 p-ws-lg"
-            th:classappend="${notification.nonLue ? 'font-bold' : ''}">
+            th:classappend="${notification.unread ? 'font-bold' : ''}">
             <h2 class="flex items-center gap-2">
-                <span th:if="${notification.nonLue}" class="size-2 rounded-full bg-ws-accent" aria-hidden="true"></span>
-                <span th:if="${notification.nonLue}" class="sr-only">Notification non lue</span>
-                <span th:text="${notification.objet}"></span>
+                <span th:if="${notification.unread}" class="size-2 rounded-full bg-ws-accent" aria-hidden="true"></span>
+                <span th:if="${notification.unread}" class="sr-only">Notification non lue</span>
+                <span th:text="${notification.subject}"></span>
             </h2>
-            <p th:text="|${notification.organisateur} vous a ajouté à cette réunion.|"></p>
-            <p th:text="${notification.salle}"></p>
+            <p th:text="|${notification.organizer} vous a ajouté à cette réunion.|"></p>
+            <p th:text="${notification.room}"></p>
             <p>
-                Du <time th:datetime="${notification.debut}" th:text="${#temporals.format(notification.debut, 'dd/MM/yyyy HH:mm')}"></time>
-                au <time th:datetime="${notification.fin}" th:text="${#temporals.format(notification.fin, 'dd/MM/yyyy HH:mm')}"></time>
+                Du <time th:datetime="${notification.start}" th:text="${#temporals.format(notification.start, 'dd/MM/yyyy HH:mm')}"></time>
+                au <time th:datetime="${notification.end}" th:text="${#temporals.format(notification.end, 'dd/MM/yyyy HH:mm')}"></time>
             </p>
             <div class="flex flex-wrap gap-2 font-normal">
                 <a class="ws-pill ws-pill-secondary"
                    th:href="@{/reservations/invitations/{id}(id=${notification.id})}">Voir la réservation</a>
-                <form th:if="${notification.nonLue}" method="post"
+                <form th:if="${notification.unread}" method="post"
                       th:action="@{/notifications/{id}/lire(id=${notification.id})}">
                     <button type="submit" class="ws-pill ws-pill-secondary">Marquer comme lue</button>
                 </form>

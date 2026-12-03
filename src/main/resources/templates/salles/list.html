@@ -9,7 +9,7 @@
 <body class="ws-body">
 <th:block th:replace="~{fragments/navigation :: header(true, 'salles')}"></th:block>
 
-<main id="contenu" tabindex="-1" class="ws-page">
+<main id="content" tabindex="-1" class="ws-page">
     <p th:if="${success}" th:text="${success}" role="status" class="ws-status"></p>
     <div class="ws-page-heading">
         <div>
@@ -21,15 +21,15 @@
     <section th:if="${admin}" class="grid gap-ws-md ws-tablet:grid-cols-3" aria-label="Statistiques des salles">
         <div class="ws-panel p-ws-lg">
             <p class="text-ws-small text-ws-muted">Total des salles</p>
-            <p class="mt-2 text-ws-heading font-semibold" th:text="${statistiques.total}"></p>
+            <p class="mt-2 text-ws-heading font-semibold" th:text="${statistics.total}"></p>
         </div>
         <div class="ws-panel p-ws-lg">
             <p class="text-ws-small text-ws-muted">Occupées maintenant</p>
-            <p class="mt-2 text-ws-heading font-semibold" th:text="${statistiques.occupees}"></p>
+            <p class="mt-2 text-ws-heading font-semibold" th:text="${statistics.occupied}"></p>
         </div>
         <div class="ws-panel p-ws-lg">
             <p class="text-ws-small text-ws-muted">Libres maintenant</p>
-            <p class="mt-2 text-ws-heading font-semibold" th:text="${statistiques.libres}"></p>
+            <p class="mt-2 text-ws-heading font-semibold" th:text="${statistics.available}"></p>
         </div>
     </section>
     <section class="ws-panel overflow-clip" aria-label="Recherche et liste des salles">
@@ -39,17 +39,17 @@
                 <input id="q" name="q" type="search" placeholder="Rechercher une salle…" th:value="${q}" class="ws-field">
             </div>
             <div>
-                <label for="capaciteMin" class="ws-label">Capacité minimale</label>
-                <input id="capaciteMin" name="capaciteMin" type="number" min="0" step="1" th:value="${capaciteMin > 0 ? capaciteMin : ''}" placeholder="Toutes" class="ws-field">
+                <label for="minimumCapacity" class="ws-label">Capacité minimale</label>
+                <input id="minimumCapacity" name="capaciteMin" type="number" min="0" step="1" th:value="${minimumCapacity > 0 ? minimumCapacity : ''}" placeholder="Toutes" class="ws-field">
             </div>
             <div class="flex flex-wrap items-center gap-ws-sm">
                 <button type="submit" class="ws-pill ws-pill-secondary">Rechercher</button>
-                <a th:if="${!#strings.isEmpty(q) or capaciteMin > 0}" th:href="@{/salles}" class="ws-link-inline text-ws-small">Effacer</a>
+                <a th:if="${!#strings.isEmpty(q) or minimumCapacity > 0}" th:href="@{/salles}" class="ws-link-inline text-ws-small">Effacer</a>
             </div>
         </form>
-        <div th:if="${!salles.isEmpty()}">
+        <div th:if="${!rooms.isEmpty()}">
             <table class="ws-table" role="table">
-                <caption class="border-b border-ws-line-soft px-6 py-4 text-left text-ws-small text-ws-muted" th:text="${salles.size()} + (${salles.size() == 1} ? ' salle trouvée' : ' salles trouvées')">Salles trouvées</caption>
+                <caption class="border-b border-ws-line-soft px-6 py-4 text-left text-ws-small text-ws-muted" th:text="${rooms.size()} + (${rooms.size() == 1} ? ' salle trouvée' : ' salles trouvées')">Salles trouvées</caption>
                 <thead role="rowgroup">
                 <tr role="row">
                     <th scope="col" role="columnheader">Salle</th>
@@ -59,21 +59,21 @@
                 </tr>
                 </thead>
                 <tbody role="rowgroup">
-                <tr role="row" th:each="salle : ${salles}">
-                    <th scope="row" role="rowheader"><span th:text="${salle.nom}"></span></th>
+                <tr role="row" th:each="room : ${rooms}">
+                    <th scope="row" role="rowheader"><span th:text="${room.name}"></span></th>
                     <td role="cell">
                         <span aria-hidden="true" class="ws-cell-label">Localisation</span>
-                        <span th:text="${salle.localisation}"></span>
+                        <span th:text="${room.location}"></span>
                     </td>
                     <td role="cell">
                         <span aria-hidden="true" class="ws-cell-label">Capacité</span>
-                        <span class="ws-chip" th:text="${salle.capacite} + ' pers.'"></span>
+                        <span class="ws-chip" th:text="${room.capacity} + ' pers.'"></span>
                     </td>
                     <td role="cell">
                         <span aria-hidden="true" class="ws-cell-label">Actions</span>
                         <div class="flex flex-wrap gap-2">
-                            <a th:href="@{/salles/{id}(id=${salle.id})}" class="ws-link-inline">Consulter</a>
-                            <a th:if="${!admin}" th:href="@{/reservations/disponibilites(salleId=${salle.id})}"
+                            <a th:href="@{/salles/{id}(id=${room.id})}" class="ws-link-inline">Consulter</a>
+                            <a th:if="${!admin}" th:href="@{/reservations/disponibilites(salleId=${room.id})}"
                                class="ws-link-inline">Réserver</a>
                         </div>
                     </td>
@@ -81,12 +81,12 @@
                 </tbody>
             </table>
         </div>
-        <div th:if="${salles.isEmpty()}" class="px-6 py-16 text-center">
+        <div th:if="${rooms.isEmpty()}" class="px-6 py-16 text-center">
             <div class="mx-auto mb-5 flex size-14 items-center justify-center rounded-ws-card bg-ws-raised text-ws-ink" aria-hidden="true">
                 <svg class="size-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M9 21V7h7v14m-3-7h1"/></svg>
             </div>
-            <h2 class="ws-section-title" th:text="${!#strings.isEmpty(q) or capaciteMin > 0} ? 'Aucune salle ne correspond' : 'Aucune salle enregistrée'">Aucune salle</h2>
-            <p class="mx-auto mt-3 max-w-md leading-6 text-ws-muted" th:text="${!#strings.isEmpty(q) or capaciteMin > 0} ? 'Essayez un autre nom ou réduisez la capacité minimale.' : 'Les salles seront affichées ici dès leur ajout.'"></p>
+            <h2 class="ws-section-title" th:text="${!#strings.isEmpty(q) or minimumCapacity > 0} ? 'Aucune salle ne correspond' : 'Aucune salle enregistrée'">Aucune salle</h2>
+            <p class="mx-auto mt-3 max-w-md leading-6 text-ws-muted" th:text="${!#strings.isEmpty(q) or minimumCapacity > 0} ? 'Essayez un autre nom ou réduisez la capacité minimale.' : 'Les salles seront affichées ici dès leur ajout.'"></p>
         </div>
     </section>
 </main>

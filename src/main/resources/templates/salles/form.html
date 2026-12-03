@@ -9,41 +9,41 @@
 <body class="ws-body">
 <th:block th:replace="~{fragments/navigation :: header(true, 'salles')}"></th:block>
 
-<main id="contenu" tabindex="-1" class="ws-page max-w-ws-form">
+<main id="content" tabindex="-1" class="ws-page max-w-ws-form">
     <p th:if="${success}" th:text="${success}" role="status" class="ws-status"></p>
     <a th:href="@{/salles}" class="ws-link-inline text-ws-small">Retour aux salles</a>
     <div>
-        <h1 class="ws-page-title" th:text="${modification} ? 'Modifier la salle' : 'Ajouter une salle'"></h1>
+        <h1 class="ws-page-title" th:text="${editing} ? 'Modifier la salle' : 'Ajouter une salle'"></h1>
         <p class="mt-3 leading-6 text-ws-muted">Renseignez les informations utiles pour retrouver et choisir cet espace.</p>
     </div>
-    <form method="post" th:action="${modification} ? @{/salles/{id}(id=${salleId})} : @{/salles}"
-          th:object="${salleForm}" class="ws-panel p-6 sm:p-8">
+    <form method="post" th:action="${editing} ? @{/salles/{id}(id=${roomId})} : @{/salles}"
+          th:object="${roomForm}" class="ws-panel p-6 sm:p-8">
         <p class="mb-6 text-ws-small text-ws-muted">Tous les champs sont obligatoires.</p>
         <div th:if="${#fields.hasAnyErrors()}" role="alert" class="mb-6 ws-alert">Vérifiez les champs indiqués avant d’enregistrer.</div>
         <div class="space-y-6">
             <div>
-                <label for="nom" class="ws-label">Nom de la salle</label>
-                <input id="nom" th:field="*{nom}" type="text" required maxlength="100" placeholder="Ex. Salle Innovation" class="ws-field" th:errorclass="ws-field-invalid"
-                       th:attr="aria-invalid=${#fields.hasErrors('nom')},aria-describedby=${#fields.hasErrors('nom') ? 'nom-error' : null}">
-                <p id="nom-error" th:if="${#fields.hasErrors('nom')}" th:errors="*{nom}" class="ws-field-error"></p>
+                <label for="name" class="ws-label">Nom de la salle</label>
+                <input id="name" th:field="*{name}" type="text" required maxlength="100" placeholder="Ex. Salle Innovation" class="ws-field" th:errorclass="ws-field-invalid"
+                       th:attr="aria-invalid=${#fields.hasErrors('name')},aria-describedby=${#fields.hasErrors('name') ? 'name-error' : null}">
+                <p id="name-error" th:if="${#fields.hasErrors('name')}" th:errors="*{name}" class="ws-field-error"></p>
             </div>
             <div>
-                <label for="capacite" class="ws-label">Capacité d’accueil</label>
-                <input id="capacite" th:field="*{capacite}" type="number" required min="1" step="1" placeholder="Ex. 12" class="ws-field sm:max-w-48" th:errorclass="ws-field-invalid"
-                       th:attr="aria-invalid=${#fields.hasErrors('capacite')},aria-describedby=${#fields.hasErrors('capacite') ? 'capacite-error' : 'capacite-help'}">
-                <p id="capacite-help" class="mt-2 text-ws-small text-ws-muted">Nombre maximal de personnes dans la salle.</p>
-                <p id="capacite-error" th:if="${#fields.hasErrors('capacite')}" th:errors="*{capacite}" class="ws-field-error"></p>
+                <label for="capacity" class="ws-label">Capacité d’accueil</label>
+                <input id="capacity" th:field="*{capacity}" type="number" required min="1" step="1" placeholder="Ex. 12" class="ws-field sm:max-w-48" th:errorclass="ws-field-invalid"
+                       th:attr="aria-invalid=${#fields.hasErrors('capacity')},aria-describedby=${#fields.hasErrors('capacity') ? 'capacity-error' : 'capacity-help'}">
+                <p id="capacity-help" class="mt-2 text-ws-small text-ws-muted">Nombre maximal de personnes dans la salle.</p>
+                <p id="capacity-error" th:if="${#fields.hasErrors('capacity')}" th:errors="*{capacity}" class="ws-field-error"></p>
             </div>
             <div>
-                <label for="localisation" class="ws-label">Localisation</label>
-                <input id="localisation" th:field="*{localisation}" type="text" required maxlength="200" placeholder="Ex. Bâtiment A, étage 2" class="ws-field" th:errorclass="ws-field-invalid"
-                       th:attr="aria-invalid=${#fields.hasErrors('localisation')},aria-describedby=${#fields.hasErrors('localisation') ? 'localisation-error' : null}">
-                <p id="localisation-error" th:if="${#fields.hasErrors('localisation')}" th:errors="*{localisation}" class="ws-field-error"></p>
+                <label for="location" class="ws-label">Localisation</label>
+                <input id="location" th:field="*{location}" type="text" required maxlength="200" placeholder="Ex. Bâtiment A, étage 2" class="ws-field" th:errorclass="ws-field-invalid"
+                       th:attr="aria-invalid=${#fields.hasErrors('location')},aria-describedby=${#fields.hasErrors('location') ? 'location-error' : null}">
+                <p id="location-error" th:if="${#fields.hasErrors('location')}" th:errors="*{location}" class="ws-field-error"></p>
             </div>
         </div>
         <div class="mt-8 ws-actions border-t border-ws-line pt-6">
-            <button type="submit" class="ws-pill ws-pill-primary" th:text="${modification} ? 'Enregistrer les modifications' : 'Créer la salle'"></button>
-            <a th:href="${modification} ? @{/salles/{id}(id=${salleId})} : @{/salles}" class="ws-pill ws-pill-secondary">Annuler</a>
+            <button type="submit" class="ws-pill ws-pill-primary" th:text="${editing} ? 'Enregistrer les modifications' : 'Créer la salle'"></button>
+            <a th:href="${editing} ? @{/salles/{id}(id=${roomId})} : @{/salles}" class="ws-pill ws-pill-secondary">Annuler</a>
         </div>
     </form>
 </main>

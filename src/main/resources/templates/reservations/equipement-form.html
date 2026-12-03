@@ -9,48 +9,48 @@
 <body class="ws-body">
 <th:block th:replace="~{fragments/navigation :: header(true, 'reservations')}"></th:block>
 
-<main id="contenu" tabindex="-1" class="ws-page max-w-ws-form">
+<main id="content" tabindex="-1" class="ws-page max-w-ws-form">
     <a th:href="@{/reservations}" class="ws-link-inline text-ws-small">← Retour à mes réservations</a>
     <h1 class="ws-page-title">Réserver des équipements</h1>
     <p class="mb-ws-lg text-ws-muted">Réservez du matériel mobile sans réserver de salle.</p>
 
     <form method="post" th:action="@{/reservations/equipements}"
-          th:object="${reservationEquipementForm}" class="ws-panel grid gap-ws-lg p-ws-lg sm:p-ws-xl">
+          th:object="${equipmentReservationForm}" class="ws-panel grid gap-ws-lg p-ws-lg sm:p-ws-xl">
         <div th:if="${#fields.hasGlobalErrors()}" role="alert" class="ws-alert">
             <p th:each="error : ${#fields.globalErrors()}" th:text="${error}"></p>
         </div>
         <div>
-            <label for="objet" class="ws-label">Objet de la réservation</label>
-            <input id="objet" th:field="*{objet}" class="ws-field" th:errorclass="ws-field-invalid"
+            <label for="subject" class="ws-label">Objet de la réservation</label>
+            <input id="subject" th:field="*{subject}" class="ws-field" th:errorclass="ws-field-invalid"
                    maxlength="200" required>
-            <p th:errors="*{objet}" class="ws-field-error"></p>
+            <p th:errors="*{subject}" class="ws-field-error"></p>
         </div>
         <div class="grid gap-4 sm:grid-cols-2">
             <div>
-                <label for="dateDebut" class="ws-label">Début</label>
-                <input id="dateDebut" type="datetime-local" th:field="*{dateDebut}"
-                       class="ws-field" th:errorclass="ws-field-invalid" th:attr="min=${dateHeureMinimum}" required>
-                <p th:errors="*{dateDebut}" class="ws-field-error"></p>
+                <label for="startDate" class="ws-label">Début</label>
+                <input id="startDate" type="datetime-local" th:field="*{startDate}"
+                       class="ws-field" th:errorclass="ws-field-invalid" th:attr="min=${minimumDateTime}" required>
+                <p th:errors="*{startDate}" class="ws-field-error"></p>
             </div>
             <div>
-                <label for="dateFin" class="ws-label">Fin</label>
-                <input id="dateFin" type="datetime-local" th:field="*{dateFin}"
-                       class="ws-field" th:errorclass="ws-field-invalid" th:attr="min=${dateHeureMinimum}" required>
-                <p th:errors="*{dateFin}" class="ws-field-error"></p>
+                <label for="endDate" class="ws-label">Fin</label>
+                <input id="endDate" type="datetime-local" th:field="*{endDate}"
+                       class="ws-field" th:errorclass="ws-field-invalid" th:attr="min=${minimumDateTime}" required>
+                <p th:errors="*{endDate}" class="ws-field-error"></p>
             </div>
         </div>
         <fieldset class="grid gap-3">
             <legend class="ws-label">Équipements mobiles à réserver</legend>
             <p class="text-ws-small text-ws-muted">Seuls les équipements mobiles hors maintenance sont proposés. Leur disponibilité sera vérifiée pour ce créneau.</p>
-            <p th:if="${#lists.isEmpty(equipements)}" class="text-ws-small text-ws-muted">Aucun équipement réservable pour le moment.</p>
-            <label th:each="equipement : ${equipements}"
+            <p th:if="${#lists.isEmpty(equipment)}" class="text-ws-small text-ws-muted">Aucun équipement réservable pour le moment.</p>
+            <label th:each="equipment : ${equipment}"
                    class="flex items-center gap-3 rounded-ws-control border border-ws-line px-4 py-3 hover:bg-ws-raised">
-                <input type="checkbox" th:field="*{equipementIds}" th:value="${equipement.id}"
+                <input type="checkbox" th:field="*{equipmentIds}" th:value="${equipment.id}"
                        class="size-4 accent-ws-accent focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ws-accent">
-                <span class="font-medium" th:text="${equipement.nom}"></span>
-                <span class="text-ws-small text-ws-muted" th:text="${equipement.reference}"></span>
+                <span class="font-medium" th:text="${equipment.name}"></span>
+                <span class="text-ws-small text-ws-muted" th:text="${equipment.reference}"></span>
             </label>
-            <p th:errors="*{equipementIds}" class="ws-field-error"></p>
+            <p th:errors="*{equipmentIds}" class="ws-field-error"></p>
         </fieldset>
         <div class="ws-actions border-t border-ws-line pt-6">
             <button type="submit" class="ws-pill ws-pill-primary">Réserver les équipements</button>

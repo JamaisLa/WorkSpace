@@ -9,29 +9,29 @@
 <body class="ws-body">
 <th:block th:replace="~{fragments/navigation :: header(true, 'salles')}"></th:block>
 
-<main id="contenu" tabindex="-1" class="ws-page max-w-ws-form">
+<main id="content" tabindex="-1" class="ws-page max-w-ws-form">
     <p th:if="${success}" th:text="${success}" role="status" class="ws-status"></p>
     <p th:if="${error}" th:text="${error}" role="alert" class="ws-alert"></p>
-    <a th:href="@{/salles/{id}(id=${salle.id})}" class="ws-link-inline text-ws-small">Retour à la salle</a>
+    <a th:href="@{/salles/{id}(id=${room.id})}" class="ws-link-inline text-ws-small">Retour à la salle</a>
     <h1 class="ws-page-title">Supprimer cette salle ?</h1>
-    <section th:unless="${#lists.isEmpty(equipementsAReloger)}"
-             class="ws-panel grid gap-ws-md p-6 sm:p-8" aria-labelledby="titre-reaffectation">
-        <h2 id="titre-reaffectation" class="ws-section-title">Réaffecter le matériel</h2>
+    <section th:unless="${#lists.isEmpty(equipmentToReassign)}"
+             class="ws-panel grid gap-ws-md p-6 sm:p-8" aria-labelledby="reassignment-title">
+        <h2 id="reassignment-title" class="ws-section-title">Réaffecter le matériel</h2>
         <p>Déplacez les équipements fixes ou en maintenance avant de supprimer cette salle.</p>
         <p th:if="${#lists.isEmpty(destinations)}" class="ws-alert">Créez une autre salle pour pouvoir réaffecter le matériel.</p>
         <ul class="grid gap-ws-md">
-            <li th:each="equipement : ${equipementsAReloger}" class="grid gap-2">
-                <p class="font-medium" th:text="|${equipement.nom} · ${equipement.reference}|"></p>
-                <p class="text-ws-muted" th:text="|${equipement.mobilite} · ${equipement.etat}|"></p>
+            <li th:each="equipment : ${equipmentToReassign}" class="grid gap-2">
+                <p class="font-medium" th:text="|${equipment.name} · ${equipment.reference}|"></p>
+                <p class="text-ws-muted" th:text="|${equipment.mobility} · ${equipment.status}|"></p>
                 <form th:unless="${#lists.isEmpty(destinations)}" method="post" class="flex flex-wrap items-end gap-ws-sm"
-                      th:action="@{/salles/{id}/supprimer/reaffecter(id=${salle.id})}">
-                    <input type="hidden" name="equipementId" th:value="${equipement.id}">
+                      th:action="@{/salles/{id}/supprimer/reaffecter(id=${room.id})}">
+                    <input type="hidden" name="equipementId" th:value="${equipment.id}">
                     <div class="grow">
-                        <label class="ws-label" th:for="|destination-${equipement.id}|">Salle de destination</label>
-                        <select class="ws-field" name="destinationId" th:id="|destination-${equipement.id}|" required>
+                        <label class="ws-label" th:for="|destination-${equipment.id}|">Salle de destination</label>
+                        <select class="ws-field" name="destinationId" th:id="|destination-${equipment.id}|" required>
                             <option value="">Choisir une salle</option>
                             <option th:each="destination : ${destinations}" th:value="${destination.id}"
-                                    th:text="${destination.nom}"></option>
+                                    th:text="${destination.name}"></option>
                         </select>
                     </div>
                     <button class="ws-pill ws-pill-primary" type="submit">Réaffecter</button>
@@ -40,23 +40,23 @@
         </ul>
     </section>
     <section class="ws-panel p-6 sm:p-8" aria-label="Confirmation de suppression">
-        <p th:if="${nombreReservations > 0}" class="ws-alert">
-            <strong th:text="${nombreReservations}"></strong>
-            <span th:text="${nombreReservations == 1 ? 'réservation existe encore pour cette salle.' : 'réservations existent encore pour cette salle.'}"></span>
+        <p th:if="${reservationCount > 0}" class="ws-alert">
+            <strong th:text="${reservationCount}"></strong>
+            <span th:text="${reservationCount == 1 ? 'réservation existe encore pour cette salle.' : 'réservations existent encore pour cette salle.'}"></span>
             La suppression retire ces réservations. Seuls les organisateurs et les invités des réservations à venir seront prévenus.
         </p>
-        <p th:if="${nombreEquipements > #lists.size(equipementsAReloger)}" class="ws-alert">
+        <p th:if="${equipmentCount > #lists.size(equipmentToReassign)}" class="ws-alert">
             Les équipements mobiles hors maintenance seront détachés et conservés dans l’inventaire.
         </p>
-        <p th:if="${nombreReservations + nombreEquipements > 0}" class="leading-7 text-ws-muted">
-            Voulez-vous vraiment supprimer <strong class="break-words text-ws-ink" th:text="${salle.nom}"></strong> ? Cette action est définitive.
+        <p th:if="${reservationCount + equipmentCount > 0}" class="leading-7 text-ws-muted">
+            Voulez-vous vraiment supprimer <strong class="break-words text-ws-ink" th:text="${room.name}"></strong> ? Cette action est définitive.
         </p>
-        <p th:if="${nombreReservations + nombreEquipements == 0}" class="leading-7 text-ws-muted">Vous allez supprimer <strong class="break-words text-ws-ink" th:text="${salle.nom}"></strong>. Cette action est définitive.</p>
-        <form method="post" th:action="@{/salles/{id}/supprimer(id=${salle.id})}" class="mt-7 ws-actions">
+        <p th:if="${reservationCount + equipmentCount == 0}" class="leading-7 text-ws-muted">Vous allez supprimer <strong class="break-words text-ws-ink" th:text="${room.name}"></strong>. Cette action est définitive.</p>
+        <form method="post" th:action="@{/salles/{id}/supprimer(id=${room.id})}" class="mt-7 ws-actions">
             <button type="submit" class="ws-pill ws-pill-secondary"
-                    th:disabled="${!#lists.isEmpty(equipementsAReloger)}"
-                    th:text="${nombreReservations > 0 ? 'Supprimer la salle et ses réservations' : 'Supprimer définitivement'}"></button>
-            <a th:href="@{/salles/{id}(id=${salle.id})}" class="ws-pill ws-pill-primary">Annuler</a>
+                    th:disabled="${!#lists.isEmpty(equipmentToReassign)}"
+                    th:text="${reservationCount > 0 ? 'Supprimer la salle et ses réservations' : 'Supprimer définitivement'}"></button>
+            <a th:href="@{/salles/{id}(id=${room.id})}" class="ws-pill ws-pill-primary">Annuler</a>
         </form>
     </section>
 </main>

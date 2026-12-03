@@ -9,23 +9,23 @@
 <body class="ws-body">
 <th:block th:replace="~{fragments/navigation :: header(true, 'equipements')}"></th:block>
 
-<main id="contenu" tabindex="-1" class="ws-page max-w-ws-form">
+<main id="content" tabindex="-1" class="ws-page max-w-ws-form">
     <p th:if="${error}" th:text="${error}" role="alert" class="ws-alert"></p>
-    <a th:href="@{/equipements/{id}(id=${equipement.id})}" class="ws-link-inline text-ws-small">Retour à l’équipement</a>
+    <a th:href="@{/equipements/{id}(id=${equipment.id})}" class="ws-link-inline text-ws-small">Retour à l’équipement</a>
     <h1 class="ws-page-title">Supprimer cet équipement ?</h1>
     <section class="ws-panel grid gap-ws-lg p-ws-lg sm:p-ws-xl" aria-label="Confirmation de suppression">
-        <p th:if="${nombreReservations > 0}" class="ws-alert">
-            <strong th:text="${nombreReservations}"></strong>
-            <span th:text="${nombreReservations == 1 ? 'réservation utilise cet équipement.' : 'réservations utilisent cet équipement.'}"></span>
+        <p th:if="${reservationCount > 0}" class="ws-alert">
+            <strong th:text="${reservationCount}"></strong>
+            <span th:text="${reservationCount == 1 ? 'réservation utilise cet équipement.' : 'réservations utilisent cet équipement.'}"></span>
             Ces réservations seront supprimées. Seuls les organisateurs et les invités des réservations à venir seront prévenus.
         </p>
         <p class="leading-7 text-ws-muted">
-            Vous allez supprimer <strong class="break-words text-ws-ink" th:text="${equipement.nom}"></strong>.
+            Vous allez supprimer <strong class="break-words text-ws-ink" th:text="${equipment.name}"></strong>.
             Cette action est définitive.
         </p>
-        <form method="post" th:action="@{/equipements/{id}/supprimer(id=${equipement.id})}" class="ws-actions">
+        <form method="post" th:action="@{/equipements/{id}/supprimer(id=${equipment.id})}" class="ws-actions">
             <button type="submit" class="ws-pill ws-pill-secondary">Supprimer définitivement</button>
-            <a th:href="@{/equipements/{id}(id=${equipement.id})}" class="ws-pill ws-pill-primary">Annuler</a>
+            <a th:href="@{/equipements/{id}(id=${equipment.id})}" class="ws-pill ws-pill-primary">Annuler</a>
         </form>
     </section>
 </main>

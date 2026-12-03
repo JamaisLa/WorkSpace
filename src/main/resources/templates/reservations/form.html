@@ -4,100 +4,100 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <link rel="stylesheet" th:href="@{/css/style.css}">
-    <title th:text="${modification ? 'Modifier la réservation — WorkSpace' : 'Réserver une salle — WorkSpace'}">Réserver une salle — WorkSpace</title>
+    <title th:text="${editing ? 'Modifier la réservation — WorkSpace' : 'Réserver une salle — WorkSpace'}">Réserver une salle — WorkSpace</title>
 </head>
 <body class="ws-body">
 <th:block th:replace="~{fragments/navigation :: header(true, 'reservations')}"></th:block>
 
-<main id="contenu" tabindex="-1" class="ws-page max-w-ws-form">
-    <a th:unless="${modification}" th:href="@{/reservations/disponibilites(date=${dateRetour})}" class="ws-link-inline text-ws-small">← Retour aux disponibilités</a>
-    <a th:if="${modification}" th:href="@{/reservations/disponibilites(reservationId=${reservationId},date=${dateRetour})}" class="ws-link-inline text-ws-small">← Retour aux disponibilités</a>
-    <h1 class="ws-page-title" th:text="${modification ? 'Modifier la réservation' : 'Nouvelle réservation'}">Nouvelle réservation</h1>
+<main id="content" tabindex="-1" class="ws-page max-w-ws-form">
+    <a th:unless="${editing}" th:href="@{/reservations/disponibilites(date=${returnDate})}" class="ws-link-inline text-ws-small">← Retour aux disponibilités</a>
+    <a th:if="${editing}" th:href="@{/reservations/disponibilites(reservationId=${reservationId},date=${returnDate})}" class="ws-link-inline text-ws-small">← Retour aux disponibilités</a>
+    <h1 class="ws-page-title" th:text="${editing ? 'Modifier la réservation' : 'Nouvelle réservation'}">Nouvelle réservation</h1>
     <form method="post"
-          th:action="${modification} ? @{/reservations/{id}/modifier(id=${reservationId})} : @{/reservations}"
+          th:action="${editing} ? @{/reservations/{id}/modifier(id=${reservationId})} : @{/reservations}"
           th:object="${reservationForm}"
           class="ws-panel grid gap-ws-lg p-ws-lg sm:p-ws-xl">
         <div th:if="${#fields.hasGlobalErrors()}" role="alert" class="ws-alert">
             <p th:each="error : ${#fields.globalErrors()}" th:text="${error}"></p>
         </div>
-        <section th:if="${creneauChoisi}" class="grid gap-2 rounded-ws-control border border-ws-line bg-ws-canvas p-ws-lg">
+        <section th:if="${selectedTimeSlot}" class="grid gap-2 rounded-ws-control border border-ws-line bg-ws-canvas p-ws-lg">
             <h2 class="ws-section-title">Créneau sélectionné</h2>
-            <p><span class="font-medium" th:text="${salleChoisie.nom}"></span>
-                <span class="text-ws-muted" th:text="${' · ' + salleChoisie.capacite + ' places'}"></span></p>
-            <p class="text-ws-muted" th:text="${debutChoisi + ' – ' + finChoisie}"></p>
-            <input type="hidden" th:field="*{salleId}">
-            <input type="hidden" th:field="*{dateDebut}">
-            <input type="hidden" th:field="*{dateFin}">
-            <p th:errors="*{salleId}" class="ws-field-error"></p>
-            <p th:errors="*{dateDebut}" class="ws-field-error"></p>
-            <p th:errors="*{dateFin}" class="ws-field-error"></p>
+            <p><span class="font-medium" th:text="${selectedRoom.name}"></span>
+                <span class="text-ws-muted" th:text="${' · ' + selectedRoom.capacity + ' places'}"></span></p>
+            <p class="text-ws-muted" th:text="${selectedStartDate + ' – ' + selectedEndDate}"></p>
+            <input type="hidden" th:field="*{roomId}">
+            <input type="hidden" th:field="*{startDate}">
+            <input type="hidden" th:field="*{endDate}">
+            <p th:errors="*{roomId}" class="ws-field-error"></p>
+            <p th:errors="*{startDate}" class="ws-field-error"></p>
+            <p th:errors="*{endDate}" class="ws-field-error"></p>
         </section>
         <div>
-            <label for="objet" class="ws-label">Nom de la réunion</label>
-            <input id="objet" th:field="*{objet}" class="ws-field" th:errorclass="ws-field-invalid" maxlength="200" required>
-            <p th:errors="*{objet}" class="ws-field-error"></p>
+            <label for="subject" class="ws-label">Nom de la réunion</label>
+            <input id="subject" th:field="*{subject}" class="ws-field" th:errorclass="ws-field-invalid" maxlength="200" required>
+            <p th:errors="*{subject}" class="ws-field-error"></p>
         </div>
-        <div th:if="${!creneauChoisi and !modification}">
-            <label for="salleId" class="ws-label">Salle</label>
-            <select id="salleId" th:field="*{salleId}" class="ws-field" th:errorclass="ws-field-invalid" required>
+        <div th:if="${!selectedTimeSlot and !editing}">
+            <label for="roomId" class="ws-label">Salle</label>
+            <select id="roomId" th:field="*{roomId}" class="ws-field" th:errorclass="ws-field-invalid" required>
                 <option value="">Choisir une salle</option>
-                <option th:each="salle : ${salles}" th:value="${salle.id}"
-                        th:text="${salle.nom + ' (' + salle.capacite + ' places)'}">
+                <option th:each="room : ${rooms}" th:value="${room.id}"
+                        th:text="${room.name + ' (' + room.capacity + ' places)'}">
                 </option>
             </select>
-            <p th:errors="*{salleId}" class="ws-field-error"></p>
+            <p th:errors="*{roomId}" class="ws-field-error"></p>
         </div>
-        <div th:if="${!creneauChoisi and !modification}" class="grid gap-4 sm:grid-cols-2">
+        <div th:if="${!selectedTimeSlot and !editing}" class="grid gap-4 sm:grid-cols-2">
             <div>
-                <label for="dateDebut" class="ws-label">Début</label>
-                <input id="dateDebut" type="datetime-local" th:field="*{dateDebut}"
-                       class="ws-field" th:errorclass="ws-field-invalid" th:attr="min=${dateHeureMinimum}" required>
-                <p th:errors="*{dateDebut}" class="ws-field-error"></p>
+                <label for="startDate" class="ws-label">Début</label>
+                <input id="startDate" type="datetime-local" th:field="*{startDate}"
+                       class="ws-field" th:errorclass="ws-field-invalid" th:attr="min=${minimumDateTime}" required>
+                <p th:errors="*{startDate}" class="ws-field-error"></p>
             </div>
             <div>
-                <label for="dateFin" class="ws-label">Fin</label>
-                <input id="dateFin" type="datetime-local" th:field="*{dateFin}"
-                       class="ws-field" th:errorclass="ws-field-invalid" th:attr="min=${dateHeureMinimum}" required>
-                <p th:errors="*{dateFin}" class="ws-field-error"></p>
+                <label for="endDate" class="ws-label">Fin</label>
+                <input id="endDate" type="datetime-local" th:field="*{endDate}"
+                       class="ws-field" th:errorclass="ws-field-invalid" th:attr="min=${minimumDateTime}" required>
+                <p th:errors="*{endDate}" class="ws-field-error"></p>
             </div>
         </div>
-        <div th:if="${!creneauChoisi and modification}" role="alert" class="ws-alert">
+        <div th:if="${!selectedTimeSlot and editing}" role="alert" class="ws-alert">
             Sélectionnez un créneau complet dans les disponibilités.
         </div>
         <div>
-            <label for="nombreParticipants" class="ws-label">Nombre de participants</label>
-            <input id="nombreParticipants" type="number" min="1" step="1" th:field="*{nombreParticipants}"
+            <label for="participantCount" class="ws-label">Nombre de participants</label>
+            <input id="participantCount" type="number" min="1" step="1" th:field="*{participantCount}"
                    class="ws-field sm:max-w-48" th:errorclass="ws-field-invalid" required>
             <p class="text-sm text-ws-muted">Comptez toutes les personnes attendues, y compris celles sans compte WorkSpace.</p>
-            <p th:errors="*{nombreParticipants}" class="ws-field-error"></p>
+            <p th:errors="*{participantCount}" class="ws-field-error"></p>
         </div>
-        <fieldset id="participants" th:if="${participantsDisponibles != null}" class="grid gap-3">
+        <fieldset id="participants" th:if="${availableParticipants != null}" class="grid gap-3">
             <legend class="ws-label">Participants invités (facultatif)</legend>
-            <div data-recherche class="relative">
-                <div data-champ hidden>
-                    <label for="rechercheParticipant" class="ws-label">Rechercher un collègue</label>
-                    <input id="rechercheParticipant" type="search" class="ws-field" autocomplete="off"
+            <div data-search class="relative">
+                <div data-field hidden>
+                    <label for="participantSearch" class="ws-label">Rechercher un collègue</label>
+                    <input id="participantSearch" type="search" class="ws-field" autocomplete="off"
                            placeholder="Nom ou prénom" role="combobox" aria-expanded="false"
-                           aria-haspopup="dialog" aria-controls="menuParticipants">
+                           aria-haspopup="dialog" aria-controls="participantsMenu">
                 </div>
-                <div id="menuParticipants" aria-label="Choisir un collègue">
-                    <ul id="participantsDisponibles" class="max-h-52 space-y-2 overflow-y-auto"
+                <div id="participantsMenu" aria-label="Choisir un collègue">
+                    <ul id="availableParticipants" class="max-h-52 space-y-2 overflow-y-auto"
                         aria-label="Comptes disponibles">
-                        <li th:each="participant : ${participantsDisponibles}">
+                        <li th:each="participant : ${availableParticipants}">
                             <div class="flex items-center gap-3 rounded-lg border border-ws-line px-4 py-2 hover:bg-ws-raised">
                                 <label class="flex flex-1 cursor-pointer items-center justify-between gap-3">
-                                    <span data-nom th:text="${participant.prenom + ' ' + participant.nom}"></span>
+                                    <span data-name th:text="${participant.firstName + ' ' + participant.name}"></span>
                                     <input type="checkbox" th:field="*{participantIds}" th:value="${participant.id}"
                                            class="size-4 accent-ws-accent">
                                 </label>
                                 <span data-action hidden>
-                                    <button type="button" data-retirer class="ws-pill ws-pill-secondary"
-                                            th:attr="aria-label=${'Retirer ' + participant.prenom + ' ' + participant.nom}">↩</button>
+                                    <button type="button" data-remove class="ws-pill ws-pill-secondary"
+                                            th:attr="aria-label=${'Retirer ' + participant.firstName + ' ' + participant.name}">↩</button>
                                 </span>
                             </div>
                         </li>
                     </ul>
-                    <p data-aucun class="text-sm text-ws-muted" th:hidden="${!#lists.isEmpty(participantsDisponibles)}">
+                    <p data-empty class="text-sm text-ws-muted" th:hidden="${!#lists.isEmpty(availableParticipants)}">
                         Aucun compte disponible.
                     </p>
                 </div>
@@ -108,108 +108,108 @@
         <fieldset class="grid gap-3">
             <legend class="ws-label">Équipements mobiles (facultatif)</legend>
             <p class="text-ws-small text-ws-muted">Seuls les équipements mobiles hors maintenance sont proposés ; leur disponibilité dépend du créneau choisi.</p>
-            <p th:if="${#lists.isEmpty(equipements)}" class="text-ws-small text-ws-muted">Aucun équipement réservable.</p>
-            <label th:each="equipement : ${equipements}"
+            <p th:if="${#lists.isEmpty(equipment)}" class="text-ws-small text-ws-muted">Aucun équipement réservable.</p>
+            <label th:each="equipment : ${equipment}"
                    class="flex items-center gap-3 rounded-ws-control border border-ws-line px-4 py-3 hover:bg-ws-raised">
-                <input type="checkbox" th:field="*{equipementIds}" th:value="${equipement.id}"
+                <input type="checkbox" th:field="*{equipmentIds}" th:value="${equipment.id}"
                        class="size-4 accent-ws-accent focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ws-accent">
-                <span class="font-medium" th:text="${equipement.nom}"></span>
+                <span class="font-medium" th:text="${equipment.name}"></span>
             </label>
         </fieldset>
         <div class="ws-actions border-t border-ws-line pt-6">
-            <button th:if="${creneauChoisi or !modification}" type="submit" class="ws-pill ws-pill-primary"
-                    th:text="${modification ? 'Enregistrer les modifications' : 'Créer la réservation'}">Créer la réservation</button>
-            <a th:if="${modification}" th:href="@{/reservations/{id}(id=${reservationId})}" class="ws-pill ws-pill-secondary">Annuler</a>
-            <a th:unless="${modification}" th:href="@{/reservations}" class="ws-pill ws-pill-secondary">Annuler</a>
+            <button th:if="${selectedTimeSlot or !editing}" type="submit" class="ws-pill ws-pill-primary"
+                    th:text="${editing ? 'Enregistrer les modifications' : 'Créer la réservation'}">Créer la réservation</button>
+            <a th:if="${editing}" th:href="@{/reservations/{id}(id=${reservationId})}" class="ws-pill ws-pill-secondary">Annuler</a>
+            <a th:unless="${editing}" th:href="@{/reservations}" class="ws-pill ws-pill-secondary">Annuler</a>
         </div>
     </form>
 </main>
 
 <footer th:replace="~{fragments/footer :: credits}"></footer>
-<script th:if="${participantsDisponibles != null}">
+<script th:if="${availableParticipants != null}">
     const participants = document.querySelector('#participants');
-    const recherche = participants.querySelector('input[type="search"]');
-    const rechercheBloc = participants.querySelector('[data-recherche]');
-    const menu = participants.querySelector('#menuParticipants');
-    const disponibles = participants.querySelector('#participantsDisponibles');
+    const searchInput = participants.querySelector('input[type="search"]');
+    const searchPanel = participants.querySelector('[data-search]');
+    const menu = participants.querySelector('#participantsMenu');
+    const availableList = participants.querySelector('#availableParticipants');
     const selection = participants.querySelector('[data-selection]');
-    const aucun = participants.querySelector('[data-aucun]');
-    const lignes = [...disponibles.children];
+    const emptyMessage = participants.querySelector('[data-empty]');
+    const rows = [...availableList.children];
 
-    function normaliser(texte) {
-        return texte.toLocaleLowerCase('fr').normalize('NFD').replace(/\p{M}/gu, '');
+    function normalize(text) {
+        return text.toLocaleLowerCase('fr').normalize('NFD').replace(/\p{M}/gu, '');
     }
 
-    function actualiserParticipants() {
-        const mots = normaliser(recherche.value.trim()).split(/\s+/);
-        let resultat = false;
-        for (const ligne of lignes) {
-            const caseParticipant = ligne.querySelector('input[type="checkbox"]');
-            const nom = normaliser(ligne.querySelector('[data-nom]').textContent);
-            const choisi = caseParticipant.checked;
-            ligne.hidden = !choisi && !mots.every(mot => nom.includes(mot));
-            caseParticipant.hidden = choisi;
-            ligne.querySelector('[data-action]').hidden = !choisi;
-            const liste = choisi ? selection : disponibles;
-            if (ligne.parentElement !== liste) {
-                liste.append(ligne);
+    function refreshParticipants() {
+        const words = normalize(searchInput.value.trim()).split(/\s+/);
+        let hasResults = false;
+        for (const row of rows) {
+            const participantCheckbox = row.querySelector('input[type="checkbox"]');
+            const nameText = normalize(row.querySelector('[data-name]').textContent);
+            const selected = participantCheckbox.checked;
+            row.hidden = !selected && !words.every(word => nameText.includes(word));
+            participantCheckbox.hidden = selected;
+            row.querySelector('[data-action]').hidden = !selected;
+            const list = selected ? selection : availableList;
+            if (row.parentElement !== list) {
+                list.append(row);
             }
-            resultat ||= !choisi && !ligne.hidden;
+            hasResults ||= !selected && !row.hidden;
         }
-        aucun.hidden = resultat;
+        emptyMessage.hidden = hasResults;
     }
 
-    function afficherMenu(ouvert) {
-        menu.hidden = !ouvert;
-        recherche.setAttribute('aria-expanded', String(ouvert));
+    function showMenu(isOpen) {
+        menu.hidden = !isOpen;
+        searchInput.setAttribute('aria-expanded', String(isOpen));
     }
 
-    participants.querySelector('[data-champ]').hidden = false;
+    participants.querySelector('[data-field]').hidden = false;
     menu.classList.add('absolute', 'inset-x-0', 'top-full', 'z-10', 'mt-1', 'ws-panel', 'p-2', 'shadow-ws-floating');
     menu.setAttribute('role', 'dialog');
-    afficherMenu(false);
-    recherche.addEventListener('focus', () => afficherMenu(true));
-    recherche.addEventListener('click', () => afficherMenu(true));
-    recherche.addEventListener('input', () => {
-        actualiserParticipants();
-        afficherMenu(true);
+    showMenu(false);
+    searchInput.addEventListener('focus', () => showMenu(true));
+    searchInput.addEventListener('click', () => showMenu(true));
+    searchInput.addEventListener('input', () => {
+        refreshParticipants();
+        showMenu(true);
     });
-    recherche.addEventListener('keydown', event => {
+    searchInput.addEventListener('keydown', event => {
         if (event.key === 'ArrowDown') {
             event.preventDefault();
-            afficherMenu(true);
-            disponibles.querySelector('li:not([hidden]) input[type="checkbox"]')?.focus();
+            showMenu(true);
+            availableList.querySelector('li:not([hidden]) input[type="checkbox"]')?.focus();
         }
     });
-    rechercheBloc.addEventListener('focusout', event => {
-        if (!rechercheBloc.contains(event.relatedTarget)) {
-            afficherMenu(false);
+    searchPanel.addEventListener('focusout', event => {
+        if (!searchPanel.contains(event.relatedTarget)) {
+            showMenu(false);
         }
     });
-    rechercheBloc.addEventListener('keydown', event => {
+    searchPanel.addEventListener('keydown', event => {
         if (event.key === 'Escape' && !menu.hidden) {
             event.preventDefault();
-            recherche.focus();
-            afficherMenu(false);
+            searchInput.focus();
+            showMenu(false);
         }
     });
-    for (const ligne of lignes) {
-        const caseParticipant = ligne.querySelector('input[type="checkbox"]');
-        const retirer = ligne.querySelector('[data-retirer]');
-        caseParticipant.addEventListener('change', () => {
-            actualiserParticipants();
-            if (caseParticipant.checked) {
-                retirer.focus();
-                afficherMenu(false);
+    for (const row of rows) {
+        const participantCheckbox = row.querySelector('input[type="checkbox"]');
+        const removeButton = row.querySelector('[data-remove]');
+        participantCheckbox.addEventListener('change', () => {
+            refreshParticipants();
+            if (participantCheckbox.checked) {
+                removeButton.focus();
+                showMenu(false);
             }
         });
-        retirer.addEventListener('click', () => {
-            caseParticipant.checked = false;
-            actualiserParticipants();
-            recherche.focus();
+        removeButton.addEventListener('click', () => {
+            participantCheckbox.checked = false;
+            refreshParticipants();
+            searchInput.focus();
         });
     }
-    actualiserParticipants();
+    refreshParticipants();
 </script>
 </body>
 </html>

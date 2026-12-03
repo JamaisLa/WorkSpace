@@ -1,6 +1,6 @@
 package com.workspace;
 
-import com.workspace.service.TypeEquipementService;
+import com.workspace.service.EquipmentTypeService;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
@@ -15,8 +15,8 @@ public class WorkspaceApplication {
 	}
 
 	@Bean
-	ApplicationRunner initialiserTypesEquipement(TypeEquipementService service) {
-		return args -> service.initialiserCategories();
+	ApplicationRunner initializeTypesEquipment(EquipmentTypeService service) {
+		return args -> service.initializeCategories();
 	}
 
 }

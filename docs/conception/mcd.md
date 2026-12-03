@@ -1,91 +1,92 @@
-# MCD — WorkSpace
+# Conceptual Data Model (CDM) — WorkSpace
 
 ```mermaid
 erDiagram
-    EMPLOYE {
-        identifiant idEmploye PK
-        texte nom
-        texte prenom
-        texte email UK
-        texte identifiantConnexion UK
-        texte telephone
-        texte motDePasseHash
-        texte role
+    EMPLOYEE {
+        bigint id PK
+        string name
+        string firstName
+        string email UK
+        string loginIdentifier UK
+        string phone
+        string passwordHash
+        string role
     }
-    SALLE {
-        identifiant idSalle PK
-        texte nom
-        entier capacite
-        texte localisation
+    ROOM {
+        bigint id PK
+        string name
+        int capacity
+        string location
     }
-    TYPE_EQUIPEMENT {
-        identifiant idType PK
-        texte nom
+    EQUIPMENT_TYPE {
+        bigint id PK
+        string name
     }
-    EQUIPEMENT {
-        identifiant idEquipement PK
-        texte nom
-        texte reference UK
-        texte etat
-        texte mobilite
+    EQUIPMENT {
+        bigint id PK
+        string name
+        string reference UK
+        string status
+        string mobility
     }
     RESERVATION {
-        identifiant idReservation PK
-        texte objet
-        dateHeure dateDebut
-        dateHeure dateFin
-        entier nombreParticipants
+        bigint id PK
+        string subject
+        datetime startDate
+        datetime endDate
+        int participantCount
+    }
+    RESERVATION_FEEDBACK {
+        bigint reservationId PK, FK
+        string status
+        int rating
+        string comment
+        string issueReport
+        datetime decisionDate
+    }
+    RESERVATION_NOTIFICATION {
+        bigint id PK
+        string subject
+        string message
+        datetime start
+        boolean read
+        boolean update
+    }
+    ARCHIVED_RESERVATION_FEEDBACK {
+        bigint reservationId PK
+        string subject
+        string organizer
+        string room
+        string equipment
+        datetime endDate
+        string status
+        int rating
+        string comment
+        string issueReport
+        datetime decisionDate
     }
 
-    RETOUR_RESERVATION {
-        identifiant reservationId PK, FK
-        texte statut
-        entier note
-        texte commentaire
-        texte signalement
-        dateHeure dateDecision
-    }
-    NOTIFICATION {
-        identifiant idNotification PK
-        texte objet
-        texte message
-        dateHeure debut
-        booleen lue
-        booleen modification
-    }
-    ARCHIVE_RETOUR_RESERVATION {
-        identifiant reservationId PK
-        texte objet
-        texte organisateur
-        texte salle
-        texte equipements
-        dateHeure dateFin
-        texte statut
-        entier note
-        texte commentaire
-        texte signalement
-        dateHeure dateDecision
-    }
-
-    TYPE_EQUIPEMENT ||--o{ EQUIPEMENT : categorise
-    SALLE o|--o{ EQUIPEMENT : accueille
-    SALLE o|--o{ RESERVATION : concerne
-    EMPLOYE ||--o{ RESERVATION : organise
-    RESERVATION o{--o{ EQUIPEMENT : reserve
-    RESERVATION o{--o{ EMPLOYE : invite
-    RESERVATION o{--o{ EMPLOYE : invitation_lue_par
-    RESERVATION ||--|| RETOUR_RESERVATION : possede
-    EMPLOYE ||--o{ NOTIFICATION : recoit
+    EQUIPMENT_TYPE ||--o{ EQUIPMENT : categorizes
+    ROOM o|--o{ EQUIPMENT : contains
+    ROOM o|--o{ RESERVATION : is_reserved_for
+    EMPLOYEE ||--o{ RESERVATION : organizes
+    RESERVATION o{--o{ EQUIPMENT : reserves
+    RESERVATION o{--o{ EMPLOYEE : invites
+    RESERVATION o{--o{ EMPLOYEE : tracks_read_invitations
+    RESERVATION ||--|| RESERVATION_FEEDBACK : has
+    EMPLOYEE ||--o{ RESERVATION_NOTIFICATION : receives
 ```
 
-## Règles essentielles
+## Core business rules
 
-- Chaque employé a un compte avec un identifiant unique et un email unique. À l’inscription, l’email sert d’identifiant ; le mot de passe est stocké sous forme hachée.
-- L’inscription publique attribue toujours le rôle `EMPLOYE`. Le rôle `ADMIN` ne peut pas être choisi à l’inscription.
-- Une réservation a un seul organisateur. Elle concerne soit une salle et éventuellement du matériel, soit un ou plusieurs équipements mobiles seuls.
-- Pour une réservation de salle, les invités disposant d’un compte sont liés individuellement à la réservation. Le nombre de participants saisi doit être positif, couvrir au minimum les invités sélectionnés et rester dans la capacité de la salle. L’état de lecture d’une invitation est propre à chaque invité.
-- La fin d’une réservation doit être après son début. Les réservations d’une même salle ou d’un même équipement ne peuvent pas se chevaucher et peuvent se suivre sans intervalle. Une baisse de capacité ne peut pas rendre incompatibles les réservations en cours ou à venir.
-- Un équipement a un seul type et une référence unique. Sa mobilité vaut `FIXE` ou `MOBILE`. Un équipement fixe est rattaché à une salle. Seuls les équipements mobiles hors maintenance sont réservables.
-- Lors de la suppression d’une salle, les équipements fixes ou en maintenance doivent être réaffectés au préalable. Les mobiles hors maintenance sont détachés et conservés dans l’inventaire.
-- Chaque réservation a un retour initialement `EN_ATTENTE`. Après la fin du créneau, l’organisateur peut le passer à `SOUMIS` ou à `SANS_RETOUR`. Une décision enregistrée est copiée dans `ARCHIVE_RETOUR_RESERVATION` à la suppression de la réservation. L’identifiant archivé conserve la référence historique, sans clé étrangère vers la réservation supprimée.
-- Les invitations et leur lecture sont gérées par les associations de la réservation. Les notifications de modification et d’annulation ont leur propre destinataire et conservent les informations affichées après suppression de la réservation. Pour une suppression de ressource, la notification concerne uniquement les réservations qui n’ont pas encore commencé.
+- Every employee has a unique login identifier and email address. On registration, the email address is used as the login identifier; the password is stored as a hash.
+- Public registration always assigns the `EMPLOYEE` role. Users cannot choose the `ADMIN` role during registration.
+- A reservation has exactly one organizer. It is for either one room, optionally with equipment, or one or more mobile equipment items without a room. A room reservation may also have no equipment.
+- A room reservation has zero or more registered invitees. Its participant count must be positive, include every selected invitee, and not exceed the room capacity. Each invitee's read status is tracked separately.
+- A reservation must end after it starts. Reservations for the same room or equipment cannot overlap, but may be adjacent. A room's capacity cannot be reduced below the participant count of a current or upcoming reservation.
+- Each equipment item has exactly one type and a unique reference. Its mobility is `FIXED` or `MOBILE`. Fixed equipment belongs to a room. Only mobile equipment that is not under maintenance can be reserved.
+- Before a room is deleted, its fixed equipment and equipment under maintenance must be reassigned. Other mobile equipment is detached and kept in the inventory.
+- Every reservation has one feedback record, initially `PENDING`. After the reservation ends, the organizer can set it to `SUBMITTED` or `NO_FEEDBACK`. When the reservation is deleted, a recorded decision is copied to `ARCHIVED_RESERVATION_FEEDBACK`. The archived reservation ID is retained as historical data and has no foreign key to the deleted reservation.
+- Invitations and their read status are stored through reservation relationships. Update and cancellation notifications have their own recipient and retain their displayed information if the reservation is deleted. Resource-deletion notifications are sent only for reservations that have not started.
+
+The diagram uses English conceptual names. Existing SQL table and column names remain in French for compatibility with the current database schema. `ARCHIVED_RESERVATION_FEEDBACK` is a SQL archive table populated by the feedback journal; it has no live relationship to a reservation.

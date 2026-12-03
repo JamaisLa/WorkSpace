@@ -1,13 +1,13 @@
 package com.workspace.controller;
 
 import com.workspace.dto.ReservationForm;
-import com.workspace.dto.ReservationEquipementForm;
-import com.workspace.dto.SalleResume;
+import com.workspace.dto.EquipmentReservationForm;
+import com.workspace.dto.RoomSummary;
 import com.workspace.service.ReservationCalendarService;
-import com.workspace.service.RetourReservationService;
+import com.workspace.service.ReservationFeedbackService;
 import com.workspace.service.ReservationService;
 import com.workspace.service.InvitationService;
-import com.workspace.service.SalleService;
+import com.workspace.service.RoomService;
 import jakarta.validation.Valid;
 import org.springframework.stereotype.Controller;
 import org.springframework.http.HttpStatus;
@@ -41,311 +41,311 @@ import java.util.Locale;
 public class ReservationController {
     private final ReservationService reservationService;
     private final ReservationCalendarService reservationCalendarService;
-    private final SalleService salleService;
+    private final RoomService roomService;
     private final InvitationService invitationService;
-    private final RetourReservationService retours;
+    private final ReservationFeedbackService feedbacks;
 
     public ReservationController(ReservationService reservationService,
                                  ReservationCalendarService reservationCalendarService,
-                                 SalleService salleService,
-                                 InvitationService invitationService, RetourReservationService retours) {
+                                 RoomService roomService,
+                                 InvitationService invitationService, ReservationFeedbackService feedbacks) {
         this.reservationService = reservationService;
         this.reservationCalendarService = reservationCalendarService;
-        this.salleService = salleService;
+        this.roomService = roomService;
         this.invitationService = invitationService;
-        this.retours = retours;
+        this.feedbacks = feedbacks;
     }
 
     @InitBinder("reservationForm")
-    void configurerFormulaire(WebDataBinder binder) {
-        binder.setAllowedFields("salleId", "objet", "dateDebut", "dateFin", "nombreParticipants", "equipementIds", "participantIds");
+    void configureForm(WebDataBinder binder) {
+        binder.setAllowedFields("roomId", "subject", "startDate", "endDate", "participantCount", "equipmentIds", "participantIds");
     }
 
-    @InitBinder("reservationEquipementForm")
-    void configurerFormulaireEquipement(WebDataBinder binder) {
-        binder.setAllowedFields("objet", "dateDebut", "dateFin", "equipementIds");
+    @InitBinder("equipmentReservationForm")
+    void configureEquipmentForm(WebDataBinder binder) {
+        binder.setAllowedFields("subject", "startDate", "endDate", "equipmentIds");
     }
 
     @GetMapping
-    public String lister(Authentication authentication,
+    public String list(Authentication authentication,
                          @RequestParam(defaultValue = "salles") String type, Model model) {
-        boolean equipementsSeuls = "equipements".equals(type);
-        model.addAttribute("reservations", equipementsSeuls
-                ? reservationService.mesReservationsEquipements(authentication.getName())
-                : reservationService.mesReservations(authentication.getName()));
-        model.addAttribute("equipementsSeuls", equipementsSeuls);
-        if (!equipementsSeuls) {
-            model.addAttribute("reservationsInvitees", invitationService.notifications(authentication.getName()));
+        boolean equipmentOnly = "equipements".equals(type);
+        model.addAttribute("reservations", equipmentOnly
+                ? reservationService.myEquipmentReservations(authentication.getName())
+                : reservationService.myReservations(authentication.getName()));
+        model.addAttribute("equipmentOnly", equipmentOnly);
+        if (!equipmentOnly) {
+            model.addAttribute("invitedReservations", invitationService.notifications(authentication.getName()));
         }
         return "reservations/list";
     }
 
     @GetMapping("/equipements")
-    public String listerReservationsEquipements(Authentication authentication, Model model) {
+    public String listEquipmentReservations(Authentication authentication, Model model) {
         return "redirect:/reservations?type=equipements";
     }
 
     @GetMapping("/{id:[0-9]+}")
-    public String consulter(@PathVariable Long id, Authentication authentication, Model model) {
-        var reservation = reservationService.consulter(id, authentication.getName());
+    public String view(@PathVariable Long id, Authentication authentication, Model model) {
+        var reservation = reservationService.view(id, authentication.getName());
         model.addAttribute("reservation", reservation);
-        if (reservation.historique()) {
-            model.addAttribute("retour", retours.consulter(id, authentication.getName()));
+        if (reservation.history()) {
+            model.addAttribute("feedback", feedbacks.view(id, authentication.getName()));
         }
         return "reservations/detail";
     }
 
     @GetMapping(value = "/{id:[0-9]+}/agenda.ics", produces = "text/calendar")
-    public ResponseEntity<byte[]> ajouterAgenda(@PathVariable Long id, Authentication authentication) {
-        byte[] fichier = reservationCalendarService.generer(id, authentication.getName())
+    public ResponseEntity<byte[]> addAgenda(@PathVariable Long id, Authentication authentication) {
+        byte[] file = reservationCalendarService.generate(id, authentication.getName())
                 .getBytes(java.nio.charset.StandardCharsets.UTF_8);
         return ResponseEntity.ok()
                 .contentType(MediaType.parseMediaType("text/calendar;charset=UTF-8"))
                 .header(HttpHeaders.CONTENT_DISPOSITION,
                         "attachment; filename=\"reservation-" + id + ".ics\"")
                 .cacheControl(CacheControl.noStore())
-                .body(fichier);
+                .body(file);
     }
 
     @GetMapping("/{id:[0-9]+}/modifier")
-    public String modifier(@PathVariable Long id,
-                           @RequestParam(required = false) Long salleId,
-                           @RequestParam(required = false)
-                           @DateTimeFormat(pattern = "yyyy-MM-dd'T'HH:mm") LocalDateTime dateDebut,
-                           @RequestParam(required = false)
-                           @DateTimeFormat(pattern = "yyyy-MM-dd'T'HH:mm") LocalDateTime dateFin,
+    public String update(@PathVariable Long id,
+                           @RequestParam(name = "salleId", required = false) Long roomId,
+                           @RequestParam(name = "dateDebut", required = false)
+                           @DateTimeFormat(pattern = "yyyy-MM-dd'T'HH:mm") LocalDateTime startDate,
+                           @RequestParam(name = "dateFin", required = false)
+                           @DateTimeFormat(pattern = "yyyy-MM-dd'T'HH:mm") LocalDateTime endDate,
                            Authentication authentication, Model model) {
-        ReservationForm form = reservationService.preparerModification(id, authentication.getName());
-        if (salleId != null || dateDebut != null || dateFin != null) {
-            if (salleId == null || dateDebut == null || dateFin == null || !dateFin.isAfter(dateDebut)) {
+        ReservationForm form = reservationService.prepareModification(id, authentication.getName());
+        if (roomId != null || startDate != null || endDate != null) {
+            if (roomId == null || startDate == null || endDate == null || !endDate.isAfter(startDate)) {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Sélectionnez un créneau complet.");
             }
-            form.setSalleId(salleId);
-            form.setDateDebut(dateDebut);
-            form.setDateFin(dateFin);
+            form.setRoomId(roomId);
+            form.setStartDate(startDate);
+            form.setEndDate(endDate);
         }
         model.addAttribute("reservationForm", form);
-        model.addAttribute("participantsDisponibles", reservationService.participantsDisponibles(authentication.getName()));
-        preparerFormulaireModification(model, id, form);
-        if (Boolean.FALSE.equals(model.getAttribute("creneauChoisi"))) {
+        model.addAttribute("availableParticipants", reservationService.availableParticipants(authentication.getName()));
+        prepareEditForm(model, id, form);
+        if (Boolean.FALSE.equals(model.getAttribute("selectedTimeSlot"))) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Salle introuvable.");
         }
         return "reservations/form";
     }
 
     @GetMapping("/{id:[0-9]+}/annuler")
-    public String confirmerAnnulation(@PathVariable Long id, Authentication authentication, Model model) {
-        var reservation = reservationService.consulter(id, authentication.getName());
-        if (reservation.historique()) {
+    public String confirmCancellation(@PathVariable Long id, Authentication authentication, Model model) {
+        var reservation = reservationService.view(id, authentication.getName());
+        if (reservation.history()) {
             return "redirect:/reservations/" + id;
         }
         model.addAttribute("reservation", reservation);
-        model.addAttribute("suppressionHistorique", false);
+        model.addAttribute("historyDeletion", false);
         return "reservations/cancel";
     }
 
     @PostMapping("/{id:[0-9]+}/annuler")
-    public String annuler(@PathVariable Long id, Authentication authentication, RedirectAttributes redirect) {
-        boolean equipementsSeuls = reservationService.consulter(id, authentication.getName()).reservationEquipementSeule();
-        reservationService.annuler(id, authentication.getName());
+    public String cancel(@PathVariable Long id, Authentication authentication, RedirectAttributes redirect) {
+        boolean equipmentOnly = reservationService.view(id, authentication.getName()).equipmentOnlyReservation();
+        reservationService.cancel(id, authentication.getName());
         redirect.addFlashAttribute("success", "La réservation a été annulée.");
-        return equipementsSeuls ? "redirect:/reservations?type=equipements" : "redirect:/reservations";
+        return equipmentOnly ? "redirect:/reservations?type=equipements" : "redirect:/reservations";
     }
 
     @GetMapping("/{id:[0-9]+}/supprimer-historique")
-    public String confirmerSuppressionHistorique(@PathVariable Long id, Authentication authentication, Model model) {
-        var reservation = reservationService.consulter(id, authentication.getName());
-        if (!reservation.historique()) {
+    public String confirmDeletionHistory(@PathVariable Long id, Authentication authentication, Model model) {
+        var reservation = reservationService.view(id, authentication.getName());
+        if (!reservation.history()) {
             return "redirect:/reservations/" + id;
         }
         model.addAttribute("reservation", reservation);
-        model.addAttribute("suppressionHistorique", true);
+        model.addAttribute("historyDeletion", true);
         return "reservations/cancel";
     }
 
     @PostMapping("/{id:[0-9]+}/supprimer-historique")
-    public String supprimerHistorique(@PathVariable Long id, Authentication authentication,
+    public String deleteHistory(@PathVariable Long id, Authentication authentication,
                                       RedirectAttributes redirect) {
-        boolean equipementsSeuls = reservationService.consulter(id, authentication.getName()).reservationEquipementSeule();
-        reservationService.supprimerHistorique(id, authentication.getName());
+        boolean equipmentOnly = reservationService.view(id, authentication.getName()).equipmentOnlyReservation();
+        reservationService.deleteHistory(id, authentication.getName());
         redirect.addFlashAttribute("success", "La réservation a été supprimée de l’historique.");
-        return equipementsSeuls ? "redirect:/reservations?type=equipements" : "redirect:/reservations";
+        return equipmentOnly ? "redirect:/reservations?type=equipements" : "redirect:/reservations";
     }
 
     @GetMapping("/nouvelle")
-    public String nouvelle() {
+    public String newReservation() {
         return "redirect:/reservations/disponibilites";
     }
 
     @GetMapping("/equipements/nouvelle")
-    public String nouvelleReservationEquipements(@RequestParam(required = false) Long equipementId, Model model) {
-        ReservationEquipementForm form = new ReservationEquipementForm();
-        form.setDateDebut(reservationService.maintenant().plusHours(1));
-        form.setDateFin(form.getDateDebut().plusHours(1));
-        if (equipementId != null && reservationService.equipementsReservables().stream()
-                .anyMatch(equipement -> equipement.getId().equals(equipementId))) {
-            form.setEquipementIds(Set.of(equipementId));
+    public String newEquipmentReservation(@RequestParam(name = "equipementId", required = false) Long equipmentId, Model model) {
+        EquipmentReservationForm form = new EquipmentReservationForm();
+        form.setStartDate(reservationService.now().plusHours(1));
+        form.setEndDate(form.getStartDate().plusHours(1));
+        if (equipmentId != null && reservationService.bookableEquipment().stream()
+                .anyMatch(equipment -> equipment.getId().equals(equipmentId))) {
+            form.setEquipmentIds(Set.of(equipmentId));
         }
-        model.addAttribute("reservationEquipementForm", form);
-        preparerFormulaireEquipements(model);
+        model.addAttribute("equipmentReservationForm", form);
+        prepareEquipmentForm(model);
         return "reservations/equipement-form";
     }
 
     @PostMapping("/equipements")
-    public String reserverEquipements(@Valid @ModelAttribute("reservationEquipementForm") ReservationEquipementForm form,
-                                      BindingResult erreurs, Authentication authentication,
+    public String reserveEquipment(@Valid @ModelAttribute("equipmentReservationForm") EquipmentReservationForm form,
+                                      BindingResult errors, Authentication authentication,
                                       Model model, RedirectAttributes redirect) {
-        if (!erreurs.hasErrors()) {
+        if (!errors.hasErrors()) {
             try {
-                reservationService.creerReservationEquipements(form, authentication.getName());
+                reservationService.createEquipmentReservation(form, authentication.getName());
                 redirect.addFlashAttribute("success", "La réservation des équipements a été enregistrée.");
                 return "redirect:/reservations?type=equipements";
             } catch (ResponseStatusException exception) {
-                erreurs.reject("reservation.invalid", exception.getReason());
+                errors.reject("reservation.invalid", exception.getReason());
             }
         }
-        preparerFormulaireEquipements(model);
+        prepareEquipmentForm(model);
         return "reservations/equipement-form";
     }
 
     @GetMapping("/disponibilites")
-    public String disponibilites(
+    public String availabilities(
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
-            @RequestParam(required = false) Long salleId,
+            @RequestParam(name = "salleId", required = false) Long roomId,
             @RequestParam(required = false) Long reservationId,
             Authentication authentication,
             Model model) {
-        ReservationForm modification = reservationId == null ? null
-                : reservationService.preparerModification(reservationId, authentication.getName());
-        LocalDate aujourdHui = reservationService.aujourdHui();
-        LocalDate dateAffichee = date == null ? aujourdHui : date;
-        if (date == null && modification != null) {
-            dateAffichee = modification.getDateDebut().toLocalDate();
+        ReservationForm update = reservationId == null ? null
+                : reservationService.prepareModification(reservationId, authentication.getName());
+        LocalDate today = reservationService.today();
+        LocalDate displayedDate = date == null ? today : date;
+        if (date == null && update != null) {
+            displayedDate = update.getStartDate().toLocalDate();
         }
-        if (dateAffichee.isBefore(aujourdHui)) {
-            dateAffichee = aujourdHui;
+        if (displayedDate.isBefore(today)) {
+            displayedDate = today;
             model.addAttribute("error", "Choisissez aujourd’hui ou une date future.");
         }
-        model.addAttribute("date", dateAffichee);
-        model.addAttribute("dateLibelle", DateTimeFormatter.ofPattern("EEEE d MMMM yyyy", Locale.FRENCH)
-                .format(dateAffichee));
-        model.addAttribute("dateMinimum", aujourdHui);
-        model.addAttribute("datePrecedente", dateAffichee.minusDays(1));
-        model.addAttribute("dateSuivante", dateAffichee.plusDays(1));
-        var salles = reservationService.disponibilites(dateAffichee, reservationId);
-        if (salleId != null) {
-            Long salleIdRecherche = salleId;
-            var salleSelectionnee = salles.stream()
-                    .filter(salle -> salle.id().equals(salleIdRecherche)).findFirst();
-            if (salleSelectionnee.isPresent()) {
-                model.addAttribute("salleSelectionnee", salleSelectionnee.get().nom());
-                salles = salles.stream().filter(salle -> salle.id().equals(salleIdRecherche)).toList();
+        model.addAttribute("date", displayedDate);
+        model.addAttribute("dateLabel", DateTimeFormatter.ofPattern("EEEE d MMMM yyyy", Locale.FRENCH)
+                .format(displayedDate));
+        model.addAttribute("minimumDate", today);
+        model.addAttribute("previousDate", displayedDate.minusDays(1));
+        model.addAttribute("nextDate", displayedDate.plusDays(1));
+        var rooms = reservationService.availabilities(displayedDate, reservationId);
+        if (roomId != null) {
+            Long roomIdSearch = roomId;
+            var selectedRoom = rooms.stream()
+                    .filter(room -> room.id().equals(roomIdSearch)).findFirst();
+            if (selectedRoom.isPresent()) {
+                model.addAttribute("selectedRoom", selectedRoom.get().name());
+                rooms = rooms.stream().filter(room -> room.id().equals(roomIdSearch)).toList();
             } else {
                 model.addAttribute("error", "Cette salle n’est plus disponible.");
-                salleId = null;
+                roomId = null;
             }
         }
-        model.addAttribute("salleId", salleId);
+        model.addAttribute("roomId", roomId);
         model.addAttribute("reservationId", reservationId);
-        model.addAttribute("salles", salles);
+        model.addAttribute("rooms", rooms);
         return "reservations/disponibilites";
     }
 
     @GetMapping("/nouvelle/formulaire")
-    public String formulaire(@RequestParam(required = false) Long salleId,
-                             @RequestParam(required = false)
-                             @DateTimeFormat(pattern = "yyyy-MM-dd'T'HH:mm") LocalDateTime dateDebut,
-                             @RequestParam(required = false)
-                             @DateTimeFormat(pattern = "yyyy-MM-dd'T'HH:mm") LocalDateTime dateFin,
+    public String form(@RequestParam(name = "salleId", required = false) Long roomId,
+                             @RequestParam(name = "dateDebut", required = false)
+                             @DateTimeFormat(pattern = "yyyy-MM-dd'T'HH:mm") LocalDateTime startDate,
+                             @RequestParam(name = "dateFin", required = false)
+                             @DateTimeFormat(pattern = "yyyy-MM-dd'T'HH:mm") LocalDateTime endDate,
                              Authentication authentication, Model model) {
         ReservationForm form = new ReservationForm();
-        form.setSalleId(salleId);
-        form.setDateDebut(dateDebut);
-        form.setDateFin(dateFin == null && dateDebut != null ? dateDebut.plusHours(1) : dateFin);
+        form.setRoomId(roomId);
+        form.setStartDate(startDate);
+        form.setEndDate(endDate == null && startDate != null ? startDate.plusHours(1) : endDate);
         model.addAttribute("reservationForm", form);
-        model.addAttribute("modification", false);
-        preparerFormulaire(model, dateDebut == null ? reservationService.aujourdHui() : dateDebut.toLocalDate());
-        model.addAttribute("participantsDisponibles", reservationService.participantsDisponibles(authentication.getName()));
-        preparerCreneauChoisi(model, salleId, dateDebut, form.getDateFin());
+        model.addAttribute("editing", false);
+        prepareForm(model, startDate == null ? reservationService.today() : startDate.toLocalDate());
+        model.addAttribute("availableParticipants", reservationService.availableParticipants(authentication.getName()));
+        prepareSelectedTimeSlot(model, roomId, startDate, form.getEndDate());
         return "reservations/form";
     }
 
     @PostMapping
-    public String creer(@Valid @ModelAttribute ReservationForm reservationForm, BindingResult erreurs,
+    public String create(@Valid @ModelAttribute ReservationForm reservationForm, BindingResult errors,
                         Authentication authentication, Model model, RedirectAttributes redirect) {
-        if (!erreurs.hasErrors()) {
+        if (!errors.hasErrors()) {
             try {
-                reservationService.creer(reservationForm, authentication.getName());
+                reservationService.create(reservationForm, authentication.getName());
                 redirect.addFlashAttribute("success", "La réservation a été enregistrée.");
                 return "redirect:/reservations";
             } catch (ResponseStatusException exception) {
-                erreurs.reject("reservation.invalid", exception.getReason());
+                errors.reject("reservation.invalid", exception.getReason());
             }
         }
-        LocalDate dateRetour = reservationForm.getDateDebut() == null
-                ? reservationService.aujourdHui() : reservationForm.getDateDebut().toLocalDate();
-        preparerFormulaire(model, dateRetour);
-        model.addAttribute("participantsDisponibles", reservationService.participantsDisponibles(authentication.getName()));
-        preparerCreneauChoisi(model, reservationForm.getSalleId(), reservationForm.getDateDebut(), reservationForm.getDateFin());
-        model.addAttribute("modification", false);
+        LocalDate dateFeedback = reservationForm.getStartDate() == null
+                ? reservationService.today() : reservationForm.getStartDate().toLocalDate();
+        prepareForm(model, dateFeedback);
+        model.addAttribute("availableParticipants", reservationService.availableParticipants(authentication.getName()));
+        prepareSelectedTimeSlot(model, reservationForm.getRoomId(), reservationForm.getStartDate(), reservationForm.getEndDate());
+        model.addAttribute("editing", false);
         return "reservations/form";
     }
 
     @PostMapping("/{id:[0-9]+}/modifier")
-    public String enregistrerModification(@PathVariable Long id,
+    public String saveChanges(@PathVariable Long id,
                                           @Valid @ModelAttribute ReservationForm reservationForm,
-                                          BindingResult erreurs, Authentication authentication,
+                                          BindingResult errors, Authentication authentication,
                                           Model model, RedirectAttributes redirect) {
-        if (!erreurs.hasErrors()) {
+        if (!errors.hasErrors()) {
             try {
-                reservationService.modifier(id, reservationForm, authentication.getName());
+                reservationService.update(id, reservationForm, authentication.getName());
                 redirect.addFlashAttribute("success", "La réservation a été modifiée.");
                 return "redirect:/reservations";
             } catch (ResponseStatusException exception) {
-                erreurs.reject("reservation.invalid", exception.getReason());
+                errors.reject("reservation.invalid", exception.getReason());
             }
         }
-        reservationService.preparerModification(id, authentication.getName());
-        model.addAttribute("participantsDisponibles", reservationService.participantsDisponibles(authentication.getName()));
-        preparerFormulaireModification(model, id, reservationForm);
+        reservationService.prepareModification(id, authentication.getName());
+        model.addAttribute("availableParticipants", reservationService.availableParticipants(authentication.getName()));
+        prepareEditForm(model, id, reservationForm);
         return "reservations/form";
     }
 
-    private void preparerFormulaireModification(Model model, Long id, ReservationForm form) {
-        LocalDate dateRetour = form.getDateDebut() == null
-                ? reservationService.aujourdHui() : form.getDateDebut().toLocalDate();
-        preparerFormulaire(model, dateRetour);
-        model.addAttribute("modification", true);
+    private void prepareEditForm(Model model, Long id, ReservationForm form) {
+        LocalDate dateFeedback = form.getStartDate() == null
+                ? reservationService.today() : form.getStartDate().toLocalDate();
+        prepareForm(model, dateFeedback);
+        model.addAttribute("editing", true);
         model.addAttribute("reservationId", id);
-        preparerCreneauChoisi(model, form.getSalleId(), form.getDateDebut(), form.getDateFin());
+        prepareSelectedTimeSlot(model, form.getRoomId(), form.getStartDate(), form.getEndDate());
     }
 
-    private void preparerFormulaire(Model model, LocalDate dateRetour) {
-        model.addAttribute("salles", salleService.rechercher("", 0));
-        model.addAttribute("equipements", reservationService.equipementsReservables());
-        model.addAttribute("dateMinimum", reservationService.aujourdHui());
-        model.addAttribute("dateHeureMinimum", reservationService.maintenant()
+    private void prepareForm(Model model, LocalDate dateFeedback) {
+        model.addAttribute("rooms", roomService.search("", 0));
+        model.addAttribute("equipment", reservationService.bookableEquipment());
+        model.addAttribute("minimumDate", reservationService.today());
+        model.addAttribute("minimumDateTime", reservationService.now()
                 .format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm")));
-        model.addAttribute("dateRetour", dateRetour);
+        model.addAttribute("returnDate", dateFeedback);
     }
 
-    private void preparerFormulaireEquipements(Model model) {
-        model.addAttribute("equipements", reservationService.equipementsReservables());
-        model.addAttribute("dateHeureMinimum", reservationService.maintenant()
+    private void prepareEquipmentForm(Model model) {
+        model.addAttribute("equipment", reservationService.bookableEquipment());
+        model.addAttribute("minimumDateTime", reservationService.now()
                 .format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm")));
     }
 
-    private void preparerCreneauChoisi(Model model, Long salleId, LocalDateTime dateDebut, LocalDateTime dateFin) {
-        SalleResume salle = salleId == null ? null : salleService.rechercher("", 0).stream()
-                .filter(candidate -> candidate.id().equals(salleId))
+    private void prepareSelectedTimeSlot(Model model, Long roomId, LocalDateTime startDate, LocalDateTime endDate) {
+        RoomSummary room = roomId == null ? null : roomService.search("", 0).stream()
+                .filter(candidate -> candidate.id().equals(roomId))
                 .findFirst().orElse(null);
-        boolean choisi = salle != null && dateDebut != null && dateFin != null && dateFin.isAfter(dateDebut);
-        model.addAttribute("creneauChoisi", choisi);
-        if (choisi) {
+        boolean selected = room != null && startDate != null && endDate != null && endDate.isAfter(startDate);
+        model.addAttribute("selectedTimeSlot", selected);
+        if (selected) {
             DateTimeFormatter format = DateTimeFormatter.ofPattern("EEEE d MMMM yyyy 'à' HH:mm", Locale.FRENCH);
-            model.addAttribute("salleChoisie", salle);
-            model.addAttribute("debutChoisi", format.format(dateDebut));
-            model.addAttribute("finChoisie", format.format(dateFin));
+            model.addAttribute("selectedRoom", room);
+            model.addAttribute("selectedStartDate", format.format(startDate));
+            model.addAttribute("selectedEndDate", format.format(endDate));
         }
     }
 }

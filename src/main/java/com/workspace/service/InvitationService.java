@@ -1,7 +1,7 @@
 package com.workspace.service;
 
-import com.workspace.dto.ReservationResume;
-import com.workspace.model.Employe;
+import com.workspace.dto.ReservationSummary;
+import com.workspace.model.Employee;
 import com.workspace.model.Reservation;
 import com.workspace.repository.ReservationRepository;
 import org.springframework.http.HttpStatus;
@@ -19,65 +19,65 @@ public class InvitationService {
 
     private final ReservationService reservationService;
 
-    private final NotificationReservationService suiviReservations;
+    private final ReservationNotificationService reservationTracking;
 
     public InvitationService(ReservationRepository reservations, ReservationService reservationService,
-                             NotificationReservationService suiviReservations) {
+                             ReservationNotificationService reservationTracking) {
         this.reservations = reservations;
         this.reservationService = reservationService;
-        this.suiviReservations = suiviReservations;
+        this.reservationTracking = reservationTracking;
     }
 
-    public boolean existeNonLue(String destinataire) {
-        return reservations.existeInvitationNonLue(destinataire);
+    public boolean hasUnread(String recipient) {
+        return reservations.existsInvitationUnread(recipient);
     }
 
-    public List<Notification> notifications(String destinataire) {
-        return reservations.findAllByInvites_IdentifiantConnexionIgnoreCaseOrderByDateDebutDesc(destinataire)
+    public List<Notification> notifications(String recipient) {
+        return reservations.findAllByInviteesLoginIdentifierIgnoreCaseOrderByStartDateDesc(recipient)
                 .stream()
-                .map(reservation -> new Notification(reservation.getId(), reservation.getObjet(),
-                        reservation.getSalle().getNom(), nomComplet(reservation.getEmploye()),
-                        reservation.getDateDebut(), reservation.getDateFin(),
-                        reservation.getInvitationsLues().stream().noneMatch(employe ->
-                                employe.getIdentifiantConnexion().equalsIgnoreCase(destinataire))))
+                .map(reservation -> new Notification(reservation.getId(), reservation.getSubject(),
+                        reservation.getRoom().getName(), fullName(reservation.getEmployee()),
+                        reservation.getStartDate(), reservation.getEndDate(),
+                        reservation.getReadInvitations().stream().noneMatch(employee ->
+                                employee.getLoginIdentifier().equalsIgnoreCase(recipient))))
                 .toList();
     }
 
-    public ReservationInvitee consulter(Long id, String destinataire) {
-        Reservation reservation = reservations.findByIdAndInvites_IdentifiantConnexionIgnoreCase(id, destinataire)
+    public InvitedReservation view(Long id, String recipient) {
+        Reservation reservation = reservations.findByIdAndInviteesLoginIdentifierIgnoreCase(id, recipient)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
-        return new ReservationInvitee(reservationService.resume(reservation), nomComplet(reservation.getEmploye()));
+        return new InvitedReservation(reservationService.summary(reservation), fullName(reservation.getEmployee()));
     }
 
     @Transactional
-    public void marquerLue(Long id, String destinataire) {
-        Reservation reservation = reservations.findForUpdateByIdAndInvites_IdentifiantConnexionIgnoreCase(id, destinataire)
+    public void markAsRead(Long id, String recipient) {
+        Reservation reservation = reservations.findForUpdateByIdAndInviteesLoginIdentifierIgnoreCase(id, recipient)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
-        marquerInvitationLue(reservation, destinataire);
+        markInvitationAsRead(reservation, recipient);
     }
 
     @Transactional
-    public void marquerToutesLues(String destinataire) {
-        reservations.findInvitationsNonLuesForUpdate(destinataire)
-                .forEach(reservation -> marquerInvitationLue(reservation, destinataire));
-        suiviReservations.marquerToutesLues(destinataire);
+    public void markAllAsRead(String recipient) {
+        reservations.findInvitationsUnreadForUpdate(recipient)
+                .forEach(reservation -> markInvitationAsRead(reservation, recipient));
+        reservationTracking.markAllAsRead(recipient);
     }
 
-    private void marquerInvitationLue(Reservation reservation, String destinataire) {
-        Employe invite = reservation.getInvites().stream()
-                .filter(employe -> employe.getIdentifiantConnexion().equalsIgnoreCase(destinataire))
+    private void markInvitationAsRead(Reservation reservation, String recipient) {
+        Employee invitee = reservation.getInvitees().stream()
+                .filter(employee -> employee.getLoginIdentifier().equalsIgnoreCase(recipient))
                 .findFirst().orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
-        reservation.getInvitationsLues().add(invite);
+        reservation.getReadInvitations().add(invitee);
     }
 
-    private static String nomComplet(Employe employe) {
-        return employe.getPrenom() + " " + employe.getNom();
+    private static String fullName(Employee employee) {
+        return employee.getFirstName() + " " + employee.getName();
     }
 
-    public record Notification(Long id, String objet, String salle, String organisateur, LocalDateTime debut,
-                               LocalDateTime fin, boolean nonLue) {
+    public record Notification(Long id, String subject, String room, String organizer, LocalDateTime start,
+                               LocalDateTime end, boolean unread) {
     }
 
-    public record ReservationInvitee(ReservationResume reservation, String organisateur) {
+    public record InvitedReservation(ReservationSummary reservation, String organizer) {
     }
 }

@@ -13,25 +13,25 @@ import java.util.Set;
 public class ReservationForm {
     @NotNull(message = "Choisissez une salle.")
     @Positive(message = "Choisissez une salle valide.")
-    private Long salleId;
+    private Long roomId;
 
     @NotBlank(message = "Renseignez l’objet de la réservation.")
     @Size(max = 200, message = "L’objet ne peut pas dépasser 200 caractères.")
-    private String objet;
+    private String subject;
 
     @NotNull(message = "Renseignez le début de la réservation.")
     @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME)
-    private LocalDateTime dateDebut;
+    private LocalDateTime startDate;
 
     @NotNull(message = "Renseignez la fin de la réservation.")
     @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME)
-    private LocalDateTime dateFin;
+    private LocalDateTime endDate;
 
     @NotNull(message = "Renseignez le nombre de participants.")
     @Positive(message = "Le nombre de participants doit être positif.")
-    private Integer nombreParticipants;
+    private Integer participantCount;
 
-    private Set<@NotNull @Positive Long> equipementIds = new LinkedHashSet<>();
+    private Set<@NotNull @Positive Long> equipmentIds = new LinkedHashSet<>();
 
     private Set<@NotNull @Positive Long> participantIds = new LinkedHashSet<>();
 
@@ -40,18 +40,18 @@ public class ReservationForm {
         this.participantIds = participantIds == null ? new LinkedHashSet<>() : new LinkedHashSet<>(participantIds);
     }
 
-    public Long getSalleId() { return salleId; }
-    public void setSalleId(Long salleId) { this.salleId = salleId; }
-    public String getObjet() { return objet; }
-    public void setObjet(String objet) { this.objet = objet == null ? null : objet.strip(); }
-    public LocalDateTime getDateDebut() { return dateDebut; }
-    public void setDateDebut(LocalDateTime dateDebut) { this.dateDebut = dateDebut; }
-    public LocalDateTime getDateFin() { return dateFin; }
-    public void setDateFin(LocalDateTime dateFin) { this.dateFin = dateFin; }
-    public Integer getNombreParticipants() { return nombreParticipants; }
-    public void setNombreParticipants(Integer nombreParticipants) { this.nombreParticipants = nombreParticipants; }
-    public Set<Long> getEquipementIds() { return equipementIds; }
-    public void setEquipementIds(Set<Long> equipementIds) {
-        this.equipementIds = equipementIds == null ? new LinkedHashSet<>() : new LinkedHashSet<>(equipementIds);
+    public Long getRoomId() { return roomId; }
+    public void setRoomId(Long roomId) { this.roomId = roomId; }
+    public String getSubject() { return subject; }
+    public void setSubject(String subject) { this.subject = subject == null ? null : subject.strip(); }
+    public LocalDateTime getStartDate() { return startDate; }
+    public void setStartDate(LocalDateTime startDate) { this.startDate = startDate; }
+    public LocalDateTime getEndDate() { return endDate; }
+    public void setEndDate(LocalDateTime endDate) { this.endDate = endDate; }
+    public Integer getParticipantCount() { return participantCount; }
+    public void setParticipantCount(Integer participantCount) { this.participantCount = participantCount; }
+    public Set<Long> getEquipmentIds() { return equipmentIds; }
+    public void setEquipmentIds(Set<Long> equipmentIds) {
+        this.equipmentIds = equipmentIds == null ? new LinkedHashSet<>() : new LinkedHashSet<>(equipmentIds);
     }
 }

@@ -1,6 +1,6 @@
 package com.workspace.repository;
 
-import com.workspace.model.Equipement;
+import com.workspace.model.Equipment;
 import com.workspace.model.Reservation;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.EntityGraph;
@@ -14,75 +14,75 @@ import java.util.List;
 import java.util.Optional;
 
 public interface ReservationRepository extends JpaRepository<Reservation, Long> {
-    Optional<Reservation> findByIdAndInvites_IdentifiantConnexionIgnoreCase(Long id, String identifiant);
+    Optional<Reservation> findByIdAndInviteesLoginIdentifierIgnoreCase(Long id, String identifier);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
-    Optional<Reservation> findForUpdateByIdAndInvites_IdentifiantConnexionIgnoreCase(Long id, String identifiant);
+    Optional<Reservation> findForUpdateByIdAndInviteesLoginIdentifierIgnoreCase(Long id, String identifier);
 
     @Query("""
-            select count(reservation) > 0 from Reservation reservation join reservation.invites invite
-            where lower(invite.identifiantConnexion) = lower(:identifiant)
-              and invite not member of reservation.invitationsLues
+            select count(reservation) > 0 from Reservation reservation join reservation.invitees invite
+            where lower(invite.loginIdentifier) = lower(:loginIdentifier)
+              and invite not member of reservation.readInvitations
             """)
-    boolean existeInvitationNonLue(@Param("identifiant") String identifiant);
+    boolean existsInvitationUnread(@Param("loginIdentifier") String loginIdentifier);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("""
-            select reservation from Reservation reservation join reservation.invites invite
-            where lower(invite.identifiantConnexion) = lower(:identifiant)
-              and invite not member of reservation.invitationsLues
+            select reservation from Reservation reservation join reservation.invitees invite
+            where lower(invite.loginIdentifier) = lower(:loginIdentifier)
+              and invite not member of reservation.readInvitations
             order by reservation.id
             """)
-    List<Reservation> findInvitationsNonLuesForUpdate(@Param("identifiant") String identifiant);
+    List<Reservation> findInvitationsUnreadForUpdate(@Param("loginIdentifier") String loginIdentifier);
 
-    List<Reservation> findAllByInvites_IdentifiantConnexionIgnoreCaseOrderByDateDebutDesc(String identifiantConnexion);
+    List<Reservation> findAllByInviteesLoginIdentifierIgnoreCaseOrderByStartDateDesc(String loginIdentifier);
 
-    List<Reservation> findAllByEmploye_IdOrderByDateDebutDesc(Long employeId);
+    List<Reservation> findAllByEmployeeIdOrderByStartDateDesc(Long employeeId);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
-    List<Reservation> findAllBySalle_IdOrderById(Long salleId);
+    List<Reservation> findAllByRoomIdOrderById(Long roomId);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("""
             select reservation from Reservation reservation
-            where :equipement member of reservation.equipements
+            where :equipment member of reservation.equipment
             order by reservation.id
             """)
-    List<Reservation> findForUpdateByEquipement(@Param("equipement") Equipement equipement);
+    List<Reservation> findForUpdateByEquipment(@Param("equipment") Equipment equipment);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
-    Optional<Reservation> findForUpdateByIdAndEmploye_IdentifiantConnexionIgnoreCase(Long id, String identifiant);
+    Optional<Reservation> findForUpdateByIdAndEmployeeLoginIdentifierIgnoreCase(Long id, String identifier);
 
-    long countBySalle_Id(Long salleId);
+    long countByRoomId(Long roomId);
 
-    boolean existsBySalle_IdAndDateFinAfterAndNombreParticipantsGreaterThan(
-            Long salleId, LocalDateTime instant, int capacite);
+    boolean existsByRoomIdAndEndDateAfterAndParticipantCountGreaterThan(
+            Long roomId, LocalDateTime instant, int capacity);
 
-    long countByEquipements_Id(Long equipementId);
+    long countByEquipmentId(Long equipmentId);
 
-    @Query("select count(distinct reservation.salle.id) from Reservation reservation "
-            + "where reservation.dateDebut <= :instant and reservation.dateFin > :instant")
-    long countSallesOccupees(@Param("instant") LocalDateTime instant);
+    @Query("select count(distinct reservation.room.id) from Reservation reservation "
+            + "where reservation.startDate <= :instant and reservation.endDate > :instant")
+    long countOccupiedRooms(@Param("instant") LocalDateTime instant);
 
-    Optional<Reservation> findByIdAndEmploye_IdentifiantConnexionIgnoreCase(Long id, String identifiantConnexion);
+    Optional<Reservation> findByIdAndEmployeeLoginIdentifierIgnoreCase(Long id, String loginIdentifier);
 
-    List<Reservation> findAllByOrderByDateDebutAsc();
+    List<Reservation> findAllByOrderByStartDateAsc();
 
-    @EntityGraph(attributePaths = {"retour", "salle", "employe", "equipements"})
-    List<Reservation> findAllByOrderByDateFinDescIdDesc();
+    @EntityGraph(attributePaths = {"feedback", "room", "employee", "equipment"})
+    List<Reservation> findAllByOrderByEndDateDescIdDesc();
 
-    List<Reservation> findAllByDateDebutLessThanAndDateFinGreaterThanOrderByDateDebutAsc(
-            LocalDateTime fin, LocalDateTime debut);
+    List<Reservation> findAllByStartDateLessThanAndEndDateGreaterThanOrderByStartDateAsc(
+            LocalDateTime end, LocalDateTime start);
 
-    boolean existsBySalle_IdAndDateDebutLessThanAndDateFinGreaterThan(
-            Long salleId, LocalDateTime dateFin, LocalDateTime dateDebut);
+    boolean existsByRoomIdAndStartDateLessThanAndEndDateGreaterThan(
+            Long roomId, LocalDateTime endDate, LocalDateTime startDate);
 
-    boolean existsBySalle_IdAndDateDebutLessThanAndDateFinGreaterThanAndIdNot(
-            Long salleId, LocalDateTime dateFin, LocalDateTime dateDebut, Long reservationId);
+    boolean existsByRoomIdAndStartDateLessThanAndEndDateGreaterThanAndIdNot(
+            Long roomId, LocalDateTime endDate, LocalDateTime startDate, Long reservationId);
 
-    boolean existsByEquipements_IdAndDateDebutLessThanAndDateFinGreaterThan(
-            Long equipementId, LocalDateTime dateFin, LocalDateTime dateDebut);
+    boolean existsByEquipmentIdAndStartDateLessThanAndEndDateGreaterThan(
+            Long equipmentId, LocalDateTime endDate, LocalDateTime startDate);
 
-    boolean existsByEquipements_IdAndDateDebutLessThanAndDateFinGreaterThanAndIdNot(
-            Long equipementId, LocalDateTime dateFin, LocalDateTime dateDebut, Long reservationId);
+    boolean existsByEquipmentIdAndStartDateLessThanAndEndDateGreaterThanAndIdNot(
+            Long equipmentId, LocalDateTime endDate, LocalDateTime startDate, Long reservationId);
 }

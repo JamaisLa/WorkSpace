@@ -31,135 +31,135 @@ public class Reservation {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "salle_id")
-    private Salle salle;
+    private Room room;
 
     @NotNull
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "employe_id", nullable = false)
-    private Employe employe;
+    private Employee employee;
 
     @NotNull
     @Column(name = "date_debut", nullable = false)
-    private LocalDateTime dateDebut;
+    private LocalDateTime startDate;
 
     @NotNull
     @Column(name = "date_fin", nullable = false)
-    private LocalDateTime dateFin;
+    private LocalDateTime endDate;
 
     @NotBlank
     @Size(max = 200)
-    @Column(nullable = false, length = 200)
-    private String objet;
+    @Column(name = "objet", nullable = false, length = 200)
+    private String subject;
 
     @Positive
     @Column(name = "nombre_participants", nullable = false)
-    private int nombreParticipants;
+    private int participantCount;
 
     @ManyToMany(fetch = FetchType.LAZY)
     @JoinTable(name = "reservation_equipement",
             joinColumns = @JoinColumn(name = "reservation_id"),
             inverseJoinColumns = @JoinColumn(name = "equipement_id"))
-    private Set<Equipement> equipements = new LinkedHashSet<>();
+    private Set<Equipment> equipment = new LinkedHashSet<>();
 
     @ManyToMany(fetch = FetchType.LAZY)
     @JoinTable(name = "reservation_invite",
             joinColumns = @JoinColumn(name = "reservation_id"),
             inverseJoinColumns = @JoinColumn(name = "employe_id"))
-    private Set<Employe> invites = new LinkedHashSet<>();
+    private Set<Employee> invitees = new LinkedHashSet<>();
 
     @ManyToMany(fetch = FetchType.LAZY)
     @JoinTable(name = "reservation_invitation_lue",
             joinColumns = @JoinColumn(name = "reservation_id"),
             inverseJoinColumns = @JoinColumn(name = "employe_id"))
-    private Set<Employe> invitationsLues = new LinkedHashSet<>();
+    private Set<Employee> readInvitations = new LinkedHashSet<>();
 
     @OneToOne(mappedBy = "reservation", cascade = CascadeType.ALL, fetch = FetchType.LAZY, optional = false)
-    private RetourReservation retour;
+    private ReservationFeedback feedback;
 
     protected Reservation() {
     }
 
-    public Reservation(Salle salle, Employe employe, LocalDateTime dateDebut, LocalDateTime dateFin,
-                       String objet, int nombreParticipants, Set<Equipement> equipements) {
-        this.salle = salle;
-        this.employe = employe;
-        this.dateDebut = dateDebut;
-        this.dateFin = dateFin;
-        this.objet = objet;
-        this.nombreParticipants = nombreParticipants;
-        setEquipements(equipements);
-        this.retour = new RetourReservation(this);
+    public Reservation(Room room, Employee employee, LocalDateTime startDate, LocalDateTime endDate,
+                       String subject, int participantCount, Set<Equipment> equipment) {
+        this.room = room;
+        this.employee = employee;
+        this.startDate = startDate;
+        this.endDate = endDate;
+        this.subject = subject;
+        this.participantCount = participantCount;
+        setEquipment(equipment);
+        this.feedback = new ReservationFeedback(this);
     }
 
-    public RetourReservation getRetour() {
-        return retour;
+    public ReservationFeedback getFeedback() {
+        return feedback;
     }
 
     public Long getId() {
         return id;
     }
 
-    public Salle getSalle() {
-        return salle;
+    public Room getRoom() {
+        return room;
     }
 
-    public void setSalle(Salle salle) {
-        this.salle = salle;
+    public void setRoom(Room room) {
+        this.room = room;
     }
 
-    public Employe getEmploye() {
-        return employe;
+    public Employee getEmployee() {
+        return employee;
     }
 
-    public void setEmploye(Employe employe) {
-        this.employe = employe;
+    public void setEmployee(Employee employee) {
+        this.employee = employee;
     }
 
-    public LocalDateTime getDateDebut() {
-        return dateDebut;
+    public LocalDateTime getStartDate() {
+        return startDate;
     }
 
-    public void setDateDebut(LocalDateTime dateDebut) {
-        this.dateDebut = dateDebut;
+    public void setStartDate(LocalDateTime startDate) {
+        this.startDate = startDate;
     }
 
-    public LocalDateTime getDateFin() {
-        return dateFin;
+    public LocalDateTime getEndDate() {
+        return endDate;
     }
 
-    public void setDateFin(LocalDateTime dateFin) {
-        this.dateFin = dateFin;
+    public void setEndDate(LocalDateTime endDate) {
+        this.endDate = endDate;
     }
 
-    public String getObjet() {
-        return objet;
+    public String getSubject() {
+        return subject;
     }
 
-    public void setObjet(String objet) {
-        this.objet = objet;
+    public void setSubject(String subject) {
+        this.subject = subject;
     }
 
-    public int getNombreParticipants() {
-        return nombreParticipants;
+    public int getParticipantCount() {
+        return participantCount;
     }
 
-    public void setNombreParticipants(int nombreParticipants) {
-        this.nombreParticipants = nombreParticipants;
+    public void setParticipantCount(int participantCount) {
+        this.participantCount = participantCount;
     }
 
-    public Set<Employe> getInvitationsLues() {
-        return invitationsLues;
+    public Set<Employee> getReadInvitations() {
+        return readInvitations;
     }
 
-    public Set<Employe> getInvites() {
-        return invites;
+    public Set<Employee> getInvitees() {
+        return invitees;
     }
 
-    public Set<Equipement> getEquipements() {
-        return equipements;
+    public Set<Equipment> getEquipment() {
+        return equipment;
     }
 
-    public void setEquipements(Set<Equipement> equipements) {
-        this.equipements = equipements == null ? new LinkedHashSet<>() : new LinkedHashSet<>(equipements);
+    public void setEquipment(Set<Equipment> equipment) {
+        this.equipment = equipment == null ? new LinkedHashSet<>() : new LinkedHashSet<>(equipment);
     }
 }

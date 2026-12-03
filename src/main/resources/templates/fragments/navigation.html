@@ -2,7 +2,7 @@
 <html lang="fr" xmlns:th="http://www.thymeleaf.org">
 <body>
 <th:block th:fragment="header(signedIn, section)">
-<a href="#contenu" class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-30 focus:rounded-ws-pill focus:bg-ws-primary focus:px-ws-md focus:py-2 focus:text-ws-on-primary">Aller au contenu</a>
+<a href="#content" class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-30 focus:rounded-ws-pill focus:bg-ws-primary focus:px-ws-md focus:py-2 focus:text-ws-on-primary">Aller au contenu</a>
 
 <header class="sticky top-0 z-20 border-b border-ws-line-soft bg-ws-canvas">
     <div class="ws-container relative flex min-h-ws-nav items-center justify-between gap-ws-sm text-ws-small font-medium ws-tablet:grid ws-tablet:grid-cols-[1fr_auto_1fr]">
@@ -17,8 +17,8 @@
    th:attr="aria-current=${section == 'reservations' ? 'location' : null}">Mes réservations</a>
             <a th:unless="${admin}" class="ws-link" th:href="@{/notifications}" th:attr="aria-current=${section == 'notifications' ? 'page' : null}">
                 Notifications
-                <span th:if="${notificationsNonLues}" class="ml-1 inline-block size-2 shrink-0 rounded-full bg-ws-accent" aria-hidden="true"></span>
-                <span th:if="${notificationsNonLues}" class="sr-only">non lues</span>
+                <span th:if="${hasUnreadNotifications}" class="ml-1 inline-block size-2 shrink-0 rounded-full bg-ws-accent" aria-hidden="true"></span>
+                <span th:if="${hasUnreadNotifications}" class="sr-only">non lues</span>
             </a>
             <a th:if="${admin}" class="ws-link" th:href="@{/admin/logs}"
                th:attr="aria-current=${section == 'logs' ? 'page' : null}">Logs</a>
@@ -51,8 +51,8 @@
    th:attr="aria-current=${section == 'reservations' ? 'location' : null}">Mes réservations</a>
                 <a th:unless="${admin}" class="ws-link flex min-h-ws-target items-center px-ws-sm" th:href="@{/notifications}" th:attr="aria-current=${section == 'notifications' ? 'page' : null}">
                     Notifications
-                    <span th:if="${notificationsNonLues}" class="ml-1 inline-block size-2 shrink-0 rounded-full bg-ws-accent" aria-hidden="true"></span>
-                    <span th:if="${notificationsNonLues}" class="sr-only">non lues</span>
+                    <span th:if="${hasUnreadNotifications}" class="ml-1 inline-block size-2 shrink-0 rounded-full bg-ws-accent" aria-hidden="true"></span>
+                    <span th:if="${hasUnreadNotifications}" class="sr-only">non lues</span>
                 </a>
                 <a th:if="${admin}" class="ws-link flex min-h-ws-target items-center px-ws-sm" th:href="@{/admin/logs}"
                    th:attr="aria-current=${section == 'logs' ? 'page' : null}">Logs</a>

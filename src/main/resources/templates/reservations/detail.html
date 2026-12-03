@@ -9,74 +9,74 @@
 <body class="ws-body">
 <th:block th:replace="~{fragments/navigation :: header(true, 'reservations')}"></th:block>
 
-<main id="contenu" tabindex="-1" class="ws-page">
+<main id="content" tabindex="-1" class="ws-page">
     <a th:href="@{/reservations}" class="ws-link-inline text-ws-small">Retour à mes réservations</a>
-    <h1 class="ws-page-title" th:text="${reservation.objet}"></h1>
-    <p th:if="${organisateurInvitation != null}" class="text-ws-muted"
-       th:text="|Invité par ${organisateurInvitation} · Lecture seule|"></p>
+    <h1 class="ws-page-title" th:text="${reservation.subject}"></h1>
+    <p th:if="${invitationOrganizer != null}" class="text-ws-muted"
+       th:text="|Invité par ${invitationOrganizer} · Lecture seule|"></p>
     <dl class="ws-panel grid gap-ws-lg p-ws-lg sm:grid-cols-2 sm:p-ws-xl">
         <div>
             <dt class="text-ws-small text-ws-muted">Salle</dt>
-            <dd class="mt-1 font-medium" th:text="${reservation.salle}"></dd>
+            <dd class="mt-1 font-medium" th:text="${reservation.room}"></dd>
         </div>
         <div>
             <dt class="text-ws-small text-ws-muted">Début</dt>
-            <dd class="mt-1 font-medium" th:text="${reservation.dateDebut}"></dd>
+            <dd class="mt-1 font-medium" th:text="${reservation.startDate}"></dd>
         </div>
         <div>
             <dt class="text-ws-small text-ws-muted">Fin</dt>
-            <dd class="mt-1 font-medium" th:text="${reservation.dateFin}"></dd>
+            <dd class="mt-1 font-medium" th:text="${reservation.endDate}"></dd>
         </div>
-        <div th:if="${reservation.nombreParticipants != null}">
+        <div th:if="${reservation.participantCount != null}">
             <dt class="text-ws-small text-ws-muted">Participants</dt>
-            <dd class="mt-1 font-medium" th:text="${reservation.nombreParticipants}"></dd>
+            <dd class="mt-1 font-medium" th:text="${reservation.participantCount}"></dd>
         </div>
         <div>
             <dt class="text-ws-small text-ws-muted">Équipements</dt>
-            <dd class="mt-1 font-medium" th:text="${#lists.isEmpty(reservation.equipements) ? 'Aucun' : #strings.listJoin(reservation.equipements, ', ')}"></dd>
+            <dd class="mt-1 font-medium" th:text="${#lists.isEmpty(reservation.equipment) ? 'Aucun' : #strings.listJoin(reservation.equipment, ', ')}"></dd>
         </div>
     </dl>
-    <div th:if="${organisateurInvitation == null}" class="ws-actions">
-        <a th:if="${reservation.modifiable and !reservation.historique}" th:href="@{/reservations/disponibilites(reservationId=${reservation.id})}"
+    <div th:if="${invitationOrganizer == null}" class="ws-actions">
+        <a th:if="${reservation.modifiable and !reservation.history}" th:href="@{/reservations/disponibilites(reservationId=${reservation.id})}"
            class="ws-pill ws-pill-primary">Modifier la réservation</a>
-        <a th:if="${!reservation.historique}" th:href="@{/reservations/{id}/annuler(id=${reservation.id})}"
+        <a th:if="${!reservation.history}" th:href="@{/reservations/{id}/annuler(id=${reservation.id})}"
            class="ws-pill ws-pill-secondary">Annuler la réservation</a>
-        <a th:if="${reservation.historique}" th:href="@{/reservations/{id}/supprimer-historique(id=${reservation.id})}"
+        <a th:if="${reservation.history}" th:href="@{/reservations/{id}/supprimer-historique(id=${reservation.id})}"
            class="ws-pill ws-pill-secondary">Supprimer de l’historique</a>
         <a th:href="@{/reservations/{id}/agenda.ics(id=${reservation.id})}"
            class="ws-pill ws-pill-secondary">Ajouter à mon agenda</a>
     </div>
-    <section th:if="${retour != null}" class="ws-panel grid gap-ws-md p-ws-lg" aria-labelledby="titre-retour">
-        <h2 id="titre-retour" class="text-lg font-medium">Retour sur la réservation</h2>
-        <p th:if="${messageRetour}" th:text="${messageRetour}" role="status" class="ws-status"></p>
-        <form th:if="${retour.enAttente}" method="post" class="grid gap-ws-md"
+    <section th:if="${feedback != null}" class="ws-panel grid gap-ws-md p-ws-lg" aria-labelledby="feedback-title">
+        <h2 id="feedback-title" class="text-lg font-medium">Retour sur la réservation</h2>
+        <p th:if="${feedbackMessage}" th:text="${feedbackMessage}" role="status" class="ws-status"></p>
+        <form th:if="${feedback.pending}" method="post" class="grid gap-ws-md"
               th:action="@{/reservations/{id}/retour(id=${reservation.id})}">
             <div>
-                <label for="note" class="ws-label">Satisfaction sur 5</label>
-                <select id="note" name="note" class="ws-field" required>
+                <label for="rating" class="ws-label">Satisfaction sur 5</label>
+                <select id="rating" name="note" class="ws-field" required>
                     <option value="">Choisir une note</option>
-                    <option th:each="valeur : ${#numbers.sequence(1, 5)}" th:value="${valeur}" th:text="${valeur}"></option>
+                    <option th:each="value : ${#numbers.sequence(1, 5)}" th:value="${value}" th:text="${value}"></option>
                 </select>
             </div>
             <div>
-                <label for="commentaire" class="ws-label">Commentaire (facultatif)</label>
-                <textarea id="commentaire" name="commentaire" class="ws-field" rows="3" maxlength="2000"></textarea>
+                <label for="comment" class="ws-label">Commentaire (facultatif)</label>
+                <textarea id="comment" name="commentaire" class="ws-field" rows="3" maxlength="2000"></textarea>
             </div>
             <div>
-                <label for="signalement" class="ws-label">Problème constaté dans la salle ou sur un équipement (facultatif)</label>
-                <textarea id="signalement" name="signalement" class="ws-field" rows="3" maxlength="2000"></textarea>
+                <label for="issueReport" class="ws-label">Problème constaté dans la salle ou sur un équipement (facultatif)</label>
+                <textarea id="issueReport" name="signalement" class="ws-field" rows="3" maxlength="2000"></textarea>
             </div>
             <div><button type="submit" class="ws-pill ws-pill-primary">Envoyer le retour</button></div>
         </form>
-        <form th:if="${retour.enAttente}" method="post"
+        <form th:if="${feedback.pending}" method="post"
               th:action="@{/reservations/{id}/retour/ignorer(id=${reservation.id})}">
             <button type="submit" class="ws-pill ws-pill-secondary">Pas de retour</button>
         </form>
-        <div th:unless="${retour.enAttente}">
-            <p th:text="${retour.statut}"></p>
-            <p th:if="${retour.note != null}" th:text="|Satisfaction · ${retour.note}/5|"></p>
-            <p th:unless="${#strings.isEmpty(retour.commentaire)}" class="whitespace-pre-wrap" th:text="${retour.commentaire}"></p>
-            <p th:unless="${#strings.isEmpty(retour.signalement)}" class="whitespace-pre-wrap" th:text="${retour.signalement}"></p>
+        <div th:unless="${feedback.pending}">
+            <p th:text="${feedback.status}"></p>
+            <p th:if="${feedback.rating != null}" th:text="|Satisfaction · ${feedback.rating}/5|"></p>
+            <p th:unless="${#strings.isEmpty(feedback.comment)}" class="whitespace-pre-wrap" th:text="${feedback.comment}"></p>
+            <p th:unless="${#strings.isEmpty(feedback.issueReport)}" class="whitespace-pre-wrap" th:text="${feedback.issueReport}"></p>
         </div>
     </section>
 </main>

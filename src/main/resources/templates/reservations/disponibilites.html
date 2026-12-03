@@ -9,40 +9,40 @@
 <body class="ws-body">
 <th:block th:replace="~{fragments/navigation :: header(true, 'reservations')}"></th:block>
 
-<main id="contenu" tabindex="-1" class="ws-page">
+<main id="content" tabindex="-1" class="ws-page">
     <a th:if="${reservationId == null}" th:href="@{/reservations}" class="ws-link-inline text-ws-small">Retour à mes réservations</a>
     <a th:if="${reservationId != null}" th:href="@{/reservations/{id}(id=${reservationId})}" class="ws-link-inline text-ws-small">Retour aux détails</a>
     <div class="ws-page-heading">
         <div>
             <h1 class="ws-page-title" th:text="${reservationId == null ? 'Disponibilités des salles' : 'Modifier le créneau'}">Disponibilités des salles</h1>
-            <p class="mt-3 text-ws-muted" th:text="${dateLibelle}"></p>
+            <p class="mt-3 text-ws-muted" th:text="${dateLabel}"></p>
         </div>
         <form method="get" th:action="@{/reservations/disponibilites}" class="flex flex-wrap items-end gap-ws-sm">
             <input th:if="${reservationId != null}" type="hidden" name="reservationId" th:value="${reservationId}">
-            <input th:if="${salleId != null}" type="hidden" name="salleId" th:value="${salleId}">
+            <input th:if="${roomId != null}" type="hidden" name="salleId" th:value="${roomId}">
             <div>
                 <label for="date" class="ws-label">Choisir une date</label>
                 <input id="date" name="date" type="date" class="ws-field"
-                       th:value="${date}" th:attr="min=${dateMinimum}" required>
+                       th:value="${date}" th:attr="min=${minimumDate}" required>
             </div>
             <button class="ws-pill ws-pill-secondary" type="submit">Afficher</button>
         </form>
     </div>
 
     <p th:if="${error}" th:text="${error}" role="alert" class="ws-alert"></p>
-    <div th:if="${salleSelectionnee}" class="flex flex-wrap items-center gap-3">
-        <p class="text-ws-muted">Salle choisie : <strong th:text="${salleSelectionnee}"></strong></p>
+    <div th:if="${selectedRoom}" class="flex flex-wrap items-center gap-3">
+        <p class="text-ws-muted">Salle choisie : <strong th:text="${selectedRoom}"></strong></p>
         <a th:href="@{/reservations/disponibilites(date=${date},reservationId=${reservationId})}" class="ws-link-inline">Afficher toutes les salles</a>
     </div>
 
     <div class="flex flex-wrap items-center justify-between gap-ws-md">
         <div class="flex flex-wrap items-center gap-ws-sm">
-            <a th:if="${date.isAfter(dateMinimum)}"
-               th:href="@{/reservations/disponibilites(date=${datePrecedente},salleId=${salleId},reservationId=${reservationId})}"
+            <a th:if="${date.isAfter(minimumDate)}"
+               th:href="@{/reservations/disponibilites(date=${previousDate},salleId=${roomId},reservationId=${reservationId})}"
                class="ws-pill ws-pill-secondary">← Jour précédent</a>
-            <span th:unless="${date.isAfter(dateMinimum)}" class="ws-pill ws-pill-secondary opacity-50"
+            <span th:unless="${date.isAfter(minimumDate)}" class="ws-pill ws-pill-secondary opacity-50"
                   aria-disabled="true">← Jour précédent</span>
-            <a th:href="@{/reservations/disponibilites(date=${dateSuivante},salleId=${salleId},reservationId=${reservationId})}"
+            <a th:href="@{/reservations/disponibilites(date=${nextDate},salleId=${roomId},reservationId=${reservationId})}"
                class="ws-pill ws-pill-secondary">Jour suivant →</a>
         </div>
         <a th:if="${reservationId != null}" th:href="@{/reservations/{id}/modifier(id=${reservationId})}"
@@ -50,17 +50,17 @@
         <p th:if="${reservationId == null}" class="text-ws-small text-ws-muted">Sélectionnez une heure disponible pour commencer votre réservation.</p>
     </div>
 
-<section th:if="${!#lists.isEmpty(salles)}" aria-label="Grille des disponibilités par salle">
-<p th:if="${#lists.isEmpty(salles[0].heures)}" class="text-ws-muted">Il n’y a plus de créneau disponible pour cette journée.</p>
-<th:block th:unless="${#lists.isEmpty(salles[0].heures)}">
+<section th:if="${!#lists.isEmpty(rooms)}" aria-label="Grille des disponibilités par salle">
+<p th:if="${#lists.isEmpty(rooms[0].hours)}" class="text-ws-muted">Il n’y a plus de créneau disponible pour cette journée.</p>
+<th:block th:unless="${#lists.isEmpty(rooms[0].hours)}">
         <div class="ws-schedule-legend" aria-label="Légende">
             <span><span class="ws-legend-dot ws-legend-free" aria-hidden="true"></span>Disponible</span>
             <span><span class="ws-legend-dot ws-legend-busy" aria-hidden="true"></span>Réservée</span>
         </div>
 <div class="ws-slot-selection"
-     th:attr="data-date-label=${dateLibelle},data-form-url=${reservationId == null} ? @{/reservations/nouvelle/formulaire} : @{/reservations/{id}/modifier(id=${reservationId})}">
+     th:attr="data-date-label=${dateLabel},data-form-url=${reservationId == null} ? @{/reservations/nouvelle/formulaire} : @{/reservations/{id}/modifier(id=${reservationId})}">
     <p id="selection-message" aria-live="polite">Aucune plage sélectionnée.</p>
-    <button id="continuer-reservation" class="ws-pill ws-pill-primary" type="button" disabled>Continuer</button>
+    <button id="continue-reservation" class="ws-pill ws-pill-primary" type="button" disabled>Continuer</button>
 </div>
         <div class="ws-schedule-scroll" tabindex="0" role="region"
              aria-label="Grille horaire, faites défiler horizontalement pour voir toutes les heures">
@@ -68,30 +68,30 @@
                 <thead>
                 <tr>
                     <th scope="col" class="ws-schedule-room-heading">Salles</th>
-<th scope="col" th:each="creneau : ${salles[0].heures}"
- th:text="${creneau.heure}"></th>
+<th scope="col" th:each="timeSlot : ${rooms[0].hours}"
+ th:text="${timeSlot.hour}"></th>
                 </tr>
                 </thead>
                 <tbody>
-                <tr th:each="salle : ${salles}">
+                <tr th:each="room : ${rooms}">
                     <th scope="row" class="ws-schedule-room">
-                        <span class="font-medium" th:text="${salle.nom}"></span>
-                        <span class="ws-schedule-capacity" th:text="${salle.capacite} + ' places'"></span>
+                        <span class="font-medium" th:text="${room.name}"></span>
+                        <span class="ws-schedule-capacity" th:text="${room.capacity} + ' places'"></span>
                     </th>
-                    <td th:each="creneau : ${salle.heures}">
-                            <label th:if="${creneau.disponible}" class="ws-schedule-slot cursor-pointer">
+                    <td th:each="timeSlot : ${room.hours}">
+                            <label th:if="${timeSlot.available}" class="ws-schedule-slot cursor-pointer">
                                 <input type="checkbox" class="peer sr-only ws-slot-checkbox"
-                                       th:attr="data-room-id=${salle.id},data-room-name=${salle.nom},data-start=${creneau.dateDebut},data-time=${creneau.heure},aria-label=${'Choisir ' + salle.nom + ' le ' + dateLibelle + ' à ' + creneau.heure}"
-                                       th:title="${'Disponible à partir de ' + creneau.heure}">
+                                       th:attr="data-room-id=${room.id},data-room-name=${room.name},data-start=${timeSlot.startDate},data-time=${timeSlot.hour},aria-label=${'Choisir ' + room.name + ' le ' + dateLabel + ' à ' + timeSlot.hour}"
+                                       th:title="${'Disponible à partir de ' + timeSlot.hour}">
                                 <span class="ws-slot-content ws-slot-available peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ws-accent peer-checked:bg-ws-primary peer-checked:text-ws-on-primary">
-                                    <span th:text="${creneau.heure}"></span>
+                                    <span th:text="${timeSlot.hour}"></span>
                                     <span class="ws-slot-action">Choisir</span>
                                 </span>
                             </label>
-                        <span th:if="${creneau.reservee}" class="ws-schedule-slot ws-slot-busy"
+                        <span th:if="${timeSlot.reserved}" class="ws-schedule-slot ws-slot-busy"
                               tabindex="0"
-                              th:attr="aria-label=${creneau.description},title=${creneau.description}">
-                            <span th:text="${#strings.isEmpty(creneau.plageReservee) ? 'Réservée' : creneau.plageReservee}"></span>
+                              th:attr="aria-label=${timeSlot.description},title=${timeSlot.description}">
+                            <span th:text="${#strings.isEmpty(timeSlot.reservedTimeSlot) ? 'Réservée' : timeSlot.reservedTimeSlot}"></span>
                         </span>
                     </td>
                 </tr>
@@ -102,7 +102,7 @@
 </th:block>
     </section>
 
-    <section th:if="${#lists.isEmpty(salles)}" class="ws-panel grid justify-items-center gap-3 p-ws-xl text-center">
+    <section th:if="${#lists.isEmpty(rooms)}" class="ws-panel grid justify-items-center gap-3 p-ws-xl text-center">
         <h2 class="ws-section-title">Aucune salle disponible dans le système</h2>
         <p class="text-ws-muted">Les salles apparaîtront ici dès qu’elles auront été ajoutées.</p>
     </section>
@@ -113,7 +113,7 @@
 (() => {
     const boxes = [...document.querySelectorAll('.ws-slot-checkbox')];
     const message = document.getElementById('selection-message');
-    const button = document.getElementById('continuer-reservation');
+    const button = document.getElementById('continue-reservation');
     const selectionPanel = document.querySelector('.ws-slot-selection');
     if (!boxes.length || !button || !selectionPanel) return;
 

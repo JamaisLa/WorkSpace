@@ -9,7 +9,7 @@
 <body class="ws-body">
 <th:block th:replace="~{fragments/navigation :: header(true, 'equipements')}"></th:block>
 
-<main id="contenu" tabindex="-1" class="ws-page">
+<main id="content" tabindex="-1" class="ws-page">
     <p th:if="${success}" th:text="${success}" role="status" class="ws-status"></p>
     <p th:if="${error}" th:text="${error}" role="alert" class="ws-alert"></p>
     <div class="ws-page-heading">
@@ -25,20 +25,20 @@
             <input id="q" name="q" th:value="${q}" class="ws-field" type="search">
         </div>
         <div>
-            <label for="etat" class="ws-label">État</label>
-            <select id="etat" name="etat" class="ws-field">
-                <option value="" th:selected="${etat == null}">Tous les états</option>
-                <option th:each="option : ${etats}" th:value="${option}" th:text="${option.libelle}"
-                        th:selected="${etat == option}"></option>
+            <label for="status" class="ws-label">État</label>
+            <select id="status" name="etat" class="ws-field">
+                <option value="" th:selected="${status == null}">Tous les états</option>
+                <option th:each="option : ${statuses}" th:value="${option}" th:text="${option.label}"
+                        th:selected="${status == option}"></option>
             </select>
         </div>
         <div class="flex flex-wrap items-center gap-ws-sm">
             <button type="submit" class="ws-pill ws-pill-secondary">Filtrer</button>
-            <a th:if="${!#strings.isEmpty(q) or etat != null}" th:href="@{/equipements}" class="ws-link-inline">Effacer</a>
+            <a th:if="${!#strings.isEmpty(q) or status != null}" th:href="@{/equipements}" class="ws-link-inline">Effacer</a>
         </div>
     </form>
     <section class="ws-panel overflow-clip" aria-label="Liste des équipements">
-        <div th:if="${!equipements.isEmpty()}">
+        <div th:if="${!equipment.isEmpty()}">
             <table class="ws-table" role="table">
                 <thead role="rowgroup">
                 <tr role="row">
@@ -51,33 +51,33 @@
                 </tr>
                 </thead>
                 <tbody role="rowgroup">
-                <tr role="row" th:each="equipement : ${equipements}">
+                <tr role="row" th:each="equipment : ${equipment}">
                     <th scope="row" role="rowheader">
-                        <span th:text="${equipement.nom}"></span>
-                        <span class="block text-ws-caption font-normal text-ws-muted" th:text="${equipement.reference}"></span>
+                        <span th:text="${equipment.name}"></span>
+                        <span class="block text-ws-caption font-normal text-ws-muted" th:text="${equipment.reference}"></span>
                     </th>
                     <td role="cell">
                         <span aria-hidden="true" class="ws-cell-label">Type</span>
-                        <span th:text="${equipement.typeEquipementNom}"></span>
+                        <span th:text="${equipment.equipmentTypeName}"></span>
                     </td>
                     <td role="cell">
                         <span aria-hidden="true" class="ws-cell-label">Salle</span>
-                        <span th:text="${equipement.salleNom == null ? 'Non affecté' : equipement.salleNom}"></span>
+                        <span th:text="${equipment.roomName == null ? 'Non affecté' : equipment.roomName}"></span>
                     </td>
                     <td role="cell">
                         <span aria-hidden="true" class="ws-cell-label">État</span>
-                        <span th:text="${equipement.etat.libelle}"></span>
+                        <span th:text="${equipment.status.label}"></span>
                     </td>
                     <td role="cell">
                         <span aria-hidden="true" class="ws-cell-label">Mobilité</span>
-                        <span th:text="${equipement.mobilite.libelle}"></span>
+                        <span th:text="${equipment.mobility.label}"></span>
                     </td>
                     <td role="cell">
                         <span aria-hidden="true" class="ws-cell-label">Actions</span>
                         <div class="flex flex-wrap gap-2">
-                            <a th:href="@{/equipements/{id}(id=${equipement.id})}" class="ws-link-inline">Consulter</a>
-                            <a th:if="${!admin and equipement.mobilite.libelle == 'Mobile' and equipement.etat.libelle != 'En maintenance'}"
-                               th:href="@{/reservations/equipements/nouvelle(equipementId=${equipement.id})}"
+                            <a th:href="@{/equipements/{id}(id=${equipment.id})}" class="ws-link-inline">Consulter</a>
+                            <a th:if="${!admin and equipment.mobility.label == 'Mobile' and equipment.status.label != 'En maintenance'}"
+                               th:href="@{/reservations/equipements/nouvelle(equipementId=${equipment.id})}"
                                class="ws-link-inline">Réserver</a>
                         </div>
                     </td>
@@ -85,9 +85,9 @@
                 </tbody>
             </table>
         </div>
-        <p th:if="${equipements.isEmpty()}" class="p-ws-xxl text-center">
+        <p th:if="${equipment.isEmpty()}" class="p-ws-xxl text-center">
             <span class="ws-section-title block">Aucun équipement trouvé</span>
-            <span class="mt-2 block text-ws-muted" th:if="${!#strings.isEmpty(q) or etat != null}">Essayez un autre nom ou modifiez l’état sélectionné.</span>
+            <span class="mt-2 block text-ws-muted" th:if="${!#strings.isEmpty(q) or status != null}">Essayez un autre nom ou modifiez l’état sélectionné.</span>
         </p>
     </section>
 </main>

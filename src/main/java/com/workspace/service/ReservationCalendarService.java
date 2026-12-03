@@ -26,52 +26,52 @@ public class ReservationCalendarService {
     private final ZoneId zoneId;
 
     public ReservationCalendarService(ReservationRepository reservationRepository,
-                                      @Value("${workspace.time-zone:Europe/Paris}") String fuseauHoraire) {
+                                      @Value("${workspace.time-zone:Europe/Paris}") String timeZone) {
         this.reservationRepository = reservationRepository;
-        this.zoneId = ZoneId.of(fuseauHoraire);
+        this.zoneId = ZoneId.of(timeZone);
     }
 
-    public String generer(Long reservationId, String identifiantEmploye) {
+    public String generate(Long reservationId, String employeeIdentifier) {
         Reservation reservation = reservationRepository
-                .findByIdAndEmploye_IdentifiantConnexionIgnoreCase(reservationId, identifiantEmploye)
+                .findByIdAndEmployeeLoginIdentifierIgnoreCase(reservationId, employeeIdentifier)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Réservation introuvable."));
 
         String description = new StringBuilder()
-                .append(reservation.getSalle() == null ? "Réservation d’équipement" : "Salle : " + reservation.getSalle().getNom())
-                .append(reservation.getSalle() == null ? "" : "\nParticipants : " + reservation.getNombreParticipants())
-                .append(reservation.getEquipements().isEmpty() ? "" : "\nÉquipements : "
-                        + reservation.getEquipements().stream().map(equipement -> equipement.getNom())
+                .append(reservation.getRoom() == null ? "Réservation d’équipement" : "Salle : " + reservation.getRoom().getName())
+                .append(reservation.getRoom() == null ? "" : "\nParticipants : " + reservation.getParticipantCount())
+                .append(reservation.getEquipment().isEmpty() ? "" : "\nÉquipements : "
+                        + reservation.getEquipment().stream().map(equipment -> equipment.getName())
                         .sorted().collect(Collectors.joining(", ")))
                 .toString();
 
-        StringBuilder contenu = new StringBuilder();
-        ajouterLigne(contenu, "BEGIN:VCALENDAR");
-        ajouterLigne(contenu, "VERSION:2.0");
-        ajouterLigne(contenu, "PRODID:-//WorkSpace//Reservations//FR");
-        ajouterLigne(contenu, "CALSCALE:GREGORIAN");
-        ajouterLigne(contenu, "METHOD:PUBLISH");
-        ajouterLigne(contenu, "BEGIN:VEVENT");
-        ajouterLigne(contenu, "UID:reservation-" + reservation.getId() + "@workspace.invalid");
-        ajouterLigne(contenu, "DTSTAMP:" + UTC_DATE_TIME.format(Instant.now()));
-        ajouterLigne(contenu, "DTSTART:" + formaterUtc(reservation.getDateDebut()));
-        ajouterLigne(contenu, "DTEND:" + formaterUtc(reservation.getDateFin()));
-        ajouterLigne(contenu, "SUMMARY:" + echapper(reservation.getObjet()));
-        ajouterLigne(contenu, "DESCRIPTION:" + echapper(description));
-        if (reservation.getSalle() != null) {
-            ajouterLigne(contenu, "LOCATION:" + echapper(reservation.getSalle().getNom()));
+        StringBuilder content = new StringBuilder();
+        addAddLine(content, "BEGIN:VCALENDAR");
+        addAddLine(content, "VERSION:2.0");
+        addAddLine(content, "PRODID:-//WorkSpace//Reservations//FR");
+        addAddLine(content, "CALSCALE:GREGORIAN");
+        addAddLine(content, "METHOD:PUBLISH");
+        addAddLine(content, "BEGIN:VEVENT");
+        addAddLine(content, "UID:reservation-" + reservation.getId() + "@workspace.invalid");
+        addAddLine(content, "DTSTAMP:" + UTC_DATE_TIME.format(Instant.now()));
+        addAddLine(content, "DTSTART:" + formatUtc(reservation.getStartDate()));
+        addAddLine(content, "DTEND:" + formatUtc(reservation.getEndDate()));
+        addAddLine(content, "SUMMARY:" + escape(reservation.getSubject()));
+        addAddLine(content, "DESCRIPTION:" + escape(description));
+        if (reservation.getRoom() != null) {
+            addAddLine(content, "LOCATION:" + escape(reservation.getRoom().getName()));
         }
-        ajouterLigne(contenu, "STATUS:CONFIRMED");
-        ajouterLigne(contenu, "END:VEVENT");
-        ajouterLigne(contenu, "END:VCALENDAR");
-        return contenu.toString();
+        addAddLine(content, "STATUS:CONFIRMED");
+        addAddLine(content, "END:VEVENT");
+        addAddLine(content, "END:VCALENDAR");
+        return content.toString();
     }
 
-    private String formaterUtc(LocalDateTime date) {
+    private String formatUtc(LocalDateTime date) {
         return UTC_DATE_TIME.format(date.atZone(zoneId).withZoneSameInstant(ZoneOffset.UTC));
     }
 
-    private static String echapper(String texte) {
-        return texte.replace("\\", "\\\\")
+    private static String escape(String text) {
+        return text.replace("\\", "\\\\")
                 .replace("\r\n", "\n")
                 .replace("\r", "\n")
                 .replace("\n", "\\n")
@@ -79,20 +79,20 @@ public class ReservationCalendarService {
                 .replace(";", "\\;");
     }
 
-    private static void ajouterLigne(StringBuilder contenu, String ligne) {
-        int octets = 0;
-        for (int index = 0; index < ligne.length();) {
-            int point = ligne.codePointAt(index);
-            String caractere = new String(Character.toChars(point));
-            int longueur = caractere.getBytes(StandardCharsets.UTF_8).length;
-            if (octets + longueur > 75) {
-                contenu.append("\r\n ");
-                octets = 1;
+    private static void addAddLine(StringBuilder content, String addLine) {
+        int byteCount = 0;
+        for (int index = 0; index < addLine.length();) {
+            int point = addLine.codePointAt(index);
+            String character = new String(Character.toChars(point));
+            int byteLength = character.getBytes(StandardCharsets.UTF_8).length;
+            if (byteCount + byteLength > 75) {
+                content.append("\r\n ");
+                byteCount = 1;
             }
-            contenu.append(caractere);
-            octets += longueur;
+            content.append(character);
+            byteCount += byteLength;
             index += Character.charCount(point);
         }
-        contenu.append("\r\n");
+        content.append("\r\n");
     }
 }

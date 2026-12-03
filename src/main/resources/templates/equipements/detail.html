@@ -9,50 +9,50 @@
 <body class="ws-body">
 <th:block th:replace="~{fragments/navigation :: header(true, 'equipements')}"></th:block>
 
-<main id="contenu" tabindex="-1" class="ws-page">
+<main id="content" tabindex="-1" class="ws-page">
     <a th:href="@{/equipements}" class="ws-link-inline text-ws-small">Retour aux équipements</a>
     <p th:if="${success}" th:text="${success}" role="status" class="ws-status"></p>
     <p th:if="${error}" th:text="${error}" role="alert" class="ws-alert"></p>
     <div class="ws-page-heading">
         <div>
-            <h1 class="ws-page-title" th:text="${equipement.nom}"></h1>
-            <p class="mt-3 text-ws-muted" th:text="${equipement.reference}"></p>
+            <h1 class="ws-page-title" th:text="${equipment.name}"></h1>
+            <p class="mt-3 text-ws-muted" th:text="${equipment.reference}"></p>
         </div>
         <div th:if="${admin}" class="ws-actions">
-            <a th:href="@{/equipements/{id}/modifier(id=${equipement.id})}" class="ws-pill ws-pill-primary">Modifier</a>
-            <a th:href="@{/equipements/{id}/supprimer(id=${equipement.id})}" class="ws-pill ws-pill-secondary">Supprimer</a>
+            <a th:href="@{/equipements/{id}/modifier(id=${equipment.id})}" class="ws-pill ws-pill-primary">Modifier</a>
+            <a th:href="@{/equipements/{id}/supprimer(id=${equipment.id})}" class="ws-pill ws-pill-secondary">Supprimer</a>
         </div>
     </div>
     <section class="ws-panel grid gap-ws-lg p-ws-lg sm:grid-cols-2 sm:p-ws-xl" aria-label="Informations de l’équipement">
-        <div><p class="text-ws-small text-ws-muted">Type</p><p class="mt-1 font-semibold" th:text="${equipement.typeEquipementNom}"></p></div>
-        <div><p class="text-ws-small text-ws-muted">Installation</p><p class="mt-1 font-semibold" th:text="${equipement.mobilite.libelle}"></p></div>
-        <div><p class="text-ws-small text-ws-muted">État</p><p class="mt-1 font-semibold" th:text="${equipement.etat.libelle}"></p></div>
-        <div><p class="text-ws-small text-ws-muted">Salle</p><p class="mt-1 font-semibold" th:text="${equipement.salleNom == null ? 'Non affecté' : equipement.salleNom}"></p></div>
+        <div><p class="text-ws-small text-ws-muted">Type</p><p class="mt-1 font-semibold" th:text="${equipment.equipmentTypeName}"></p></div>
+        <div><p class="text-ws-small text-ws-muted">Installation</p><p class="mt-1 font-semibold" th:text="${equipment.mobility.label}"></p></div>
+        <div><p class="text-ws-small text-ws-muted">État</p><p class="mt-1 font-semibold" th:text="${equipment.status.label}"></p></div>
+        <div><p class="text-ws-small text-ws-muted">Salle</p><p class="mt-1 font-semibold" th:text="${equipment.roomName == null ? 'Non affecté' : equipment.roomName}"></p></div>
     </section>
     <section th:if="${admin}" class="ws-panel grid gap-ws-lg p-ws-lg sm:p-ws-xl" aria-label="Actions sur l’équipement">
         <h2 class="ws-section-title">Affectation et maintenance</h2>
-        <form th:if="${equipement.mobilite.name() == 'MOBILE' and equipement.etat.name() != 'MAINTENANCE'}"
-              method="post" th:action="@{/equipements/{id}/affecter(id=${equipement.id})}" th:object="${affectationForm}"
+        <form th:if="${equipment.mobility.name() == 'MOBILE' and equipment.status.name() != 'MAINTENANCE'}"
+              method="post" th:action="@{/equipements/{id}/affecter(id=${equipment.id})}" th:object="${assignmentForm}"
               class="flex flex-wrap items-end gap-3">
             <div class="min-w-56 flex-1">
-                <label for="salleId" class="ws-label">Affecter à une salle</label>
-                <select id="salleId" th:field="*{salleId}" class="ws-field" required>
+                <label for="roomId" class="ws-label">Affecter à une salle</label>
+                <select id="roomId" th:field="*{roomId}" class="ws-field" required>
                     <option value="">Choisir une salle</option>
-                    <option th:each="salle : ${salles}" th:value="${salle.id}" th:text="${salle.nom}"></option>
+                    <option th:each="room : ${rooms}" th:value="${room.id}" th:text="${room.name}"></option>
                 </select>
             </div>
             <button type="submit" class="ws-pill ws-pill-primary">Affecter</button>
         </form>
-        <form th:if="${admin and equipement.mobilite.name() == 'MOBILE' and equipement.salleId != null and equipement.etat.name() != 'MAINTENANCE'}"
-              method="post" th:action="@{/equipements/{id}/retirer(id=${equipement.id})}">
+        <form th:if="${admin and equipment.mobility.name() == 'MOBILE' and equipment.roomId != null and equipment.status.name() != 'MAINTENANCE'}"
+              method="post" th:action="@{/equipements/{id}/retirer(id=${equipment.id})}">
             <button type="submit" class="ws-pill ws-pill-secondary">Retirer de la salle</button>
         </form>
-        <form th:if="${equipement.etat.name() != 'MAINTENANCE'}" method="post"
-              th:action="@{/equipements/{id}/maintenance(id=${equipement.id})}">
+        <form th:if="${equipment.status.name() != 'MAINTENANCE'}" method="post"
+              th:action="@{/equipements/{id}/maintenance(id=${equipment.id})}">
             <button type="submit" class="ws-pill ws-pill-secondary">Mettre en maintenance</button>
         </form>
-        <form th:if="${equipement.etat.name() == 'MAINTENANCE'}" method="post"
-              th:action="@{/equipements/{id}/remettre-en-service(id=${equipement.id})}">
+        <form th:if="${equipment.status.name() == 'MAINTENANCE'}" method="post"
+              th:action="@{/equipements/{id}/remettre-en-service(id=${equipment.id})}">
             <button type="submit" class="ws-pill ws-pill-primary">Remettre en service</button>
         </form>
     </section>
