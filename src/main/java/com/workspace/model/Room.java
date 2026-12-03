@@ -3,6 +3,9 @@ package com.workspace.model;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.*;
 
+import java.util.LinkedHashSet;
+import java.util.Set;
+
 @Entity(name = "Room")
 @Table(name = "salle")
 public class Room {
@@ -22,6 +25,9 @@ public class Room {
     @NotBlank
     @Column(name = "localisation", nullable = false, length = 200)
     private String location;
+
+    @OneToMany(mappedBy = "room", fetch = FetchType.LAZY)
+    private Set<Equipment> equipment = new LinkedHashSet<>();
 
     protected Room() {
     }

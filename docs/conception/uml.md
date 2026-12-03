@@ -22,6 +22,7 @@ classDiagram
         -String name
         -int capacity
         -String location
+        -Set~Equipment~ equipment
     }
     class EquipmentType {
         -Long id
