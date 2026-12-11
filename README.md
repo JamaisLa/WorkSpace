@@ -67,11 +67,3 @@ npm run build:css
 The application is available at <http://localhost:8080>. H2 stores the demo database in `./data/workspace.mv.db`. The reservation time zone is configured as `Europe/Paris` by `workspace.time-zone` in [application.properties](src/main/resources/application.properties).
 
 If no administrator account exists at startup, the application creates a local `admin` account with the password `admin`. Change this password before deploying the application.
-
-To run the test suite with an in-memory H2 database on Linux or macOS, use:
-
-```sh
-./mvnw "-Dspring.datasource.url=jdbc:h2:mem:workspace-tests" test
-```
-
-On Windows, replace `./mvnw` with `./mvnw.cmd`.
